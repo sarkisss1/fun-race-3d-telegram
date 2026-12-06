@@ -191,7 +191,7 @@ renderer.domElement.addEventListener('pointerdown',pointerDown);
 renderer.domElement.addEventListener('pointermove',pointerMove);
 renderer.domElement.addEventListener('pointerup',pointerUp);
 renderer.domElement.addEventListener('pointercancel',pointerUp);
-window.addEventListener('blur',pointerUp);
+window.addEventListener('blur',pointerUp);\nwindow.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key.toLowerCase()==='a')changeLane(-1);if(e.key==='ArrowRight'||e.key.toLowerCase()==='d')changeLane(1);if(e.code==='Space'&&running)isHolding=true;});\nwindow.addEventListener('keyup',e=>{if(e.code==='Space')isHolding=false;});
 
 function end(title,desc,won=false){
   if(!running)return;
@@ -228,7 +228,7 @@ function animate(time){
         if(o.type==='crusher') o.group.position.y=.12+Math.max(0,Math.sin(time*.002+o.phase))*.7;
         if(o.type==='slider') o.wall.position.x=Math.sin(time*.002+o.phase)*.75;
       }
-      if(distance<.72 && Math.abs(player.position.x-o.group.position.x)<o.halfX+.22){
+      if(isHolding && distance<.72 && Math.abs(player.position.x-o.group.position.x)<o.halfX+.22){
         if(o.type!=='swing' || Math.abs(o.pivot.rotation.z)>.28){
           end('СТОЛКНОВЕНИЕ!','Попробуй выбрать другую полосу и вовремя отпустить экран.');
         }

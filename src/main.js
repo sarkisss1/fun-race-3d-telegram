@@ -324,10 +324,9 @@ function buildTrackDecorations(levelNumber){
     group.traverse(node=>{if(node.geometry) node.geometry.dispose();});
   });
   trackDecorations.length=0;
-  const theme=levelThemes[Math.floor((levelNumber-1)/5)%levelThemes.length];
-  const flagMat=new THREE.MeshStandardMaterial({color:theme.accent,roughness:.42,emissive:theme.accent,emissiveIntensity:.16});
-  const poleMat=material('#eaf8ff',.42);
-  const baseMat=new THREE.MeshStandardMaterial({color:theme.rail,roughness:.5});
+  const flagMat=mats.gold;
+  const poleMat=mats.white;
+  const baseMat=mats.purple;
   for(let i=0;i<12;i++){
     const z=-8-i*6.1;
     for(const side of [-1,1]){

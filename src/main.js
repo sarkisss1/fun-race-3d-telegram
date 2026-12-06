@@ -280,7 +280,7 @@ function addObstacle(type,z,lane,phase=0) {
   }
   const warningColor=type==='hurdle'?'#ffb347':type==='duck'?'#b58cff':type==='slider'?'#62f0b2':'#ffe36e';
   const warning=new THREE.Mesh(new THREE.TorusGeometry(.48,.035,6,24),new THREE.MeshStandardMaterial({color:warningColor,emissive:warningColor,emissiveIntensity:.35,transparent:true,opacity:.72}));
-  warning.rotation.x=Math.PI/2; warning.position.set(0,.055,.48); group.add(warning);
+  warning.rotation.x=Math.PI/2; warning.position.set(0,.055,.48); warning.userData.baseColor=warningColor; group.add(warning);
   obstacles[obstacles.length-1].warning=warning;
   scene.add(group);
 }
@@ -628,14 +628,28 @@ function animate(time){
     obstacles.forEach(o=>{
       const distance=Math.abs(player.position.z-o.group.position.z);
       const rivalDistance=Math.min(...rivals.map(r=>Math.abs(r.root.position.z-o.group.position.z)));
-      if((distance<7 || rivalDistance<7) && Math.min(distance,rivalDistance)>.1){
-        if(o.warning){const pulse=1+Math.sin(time*.012+o.phase)*.18;o.warning.scale.set(pulse,pulse,pulse);o.warning.material.opacity=.48+Math.abs(Math.sin(time*.008+o.phase))*.42;}
+      if((distance<12 || rivalDistance<12) && Math.min(distance,rivalDistance)>.1){
         if(o.type==='swing') o.pivot.rotation.z=Math.sin(time*.003*levelSpeed+o.phase)*.85;
         if(o.type==='crusher') {
           const drop=Math.max(0,Math.sin(time*.0022*levelSpeed+o.phase));
           o.head.position.y=2.25-drop*1.72;
         }
         if(o.type==='slider') o.wall.position.x=Math.sin(time*.0021*levelSpeed+o.phase)*1.12;
+      }
+      if(o.warning){
+        const near=distance<5.5 && Math.abs(player.position.x-o.group.position.x)<1.65;
+        const pulse=1+Math.sin(time*(near?.021:.009)+o.phase)*(near?.25:.12);
+        o.warning.scale.set(pulse,pulse,pulse);
+        const active=o.type==='swing'?Math.abs(o.pivot.rotation.z)>.3:
+          o.type==='crusher'?o.head.position.y<1.38:
+          o.type==='slider'?Math.abs(o.wall.position.x)<.62:
+          o.type==='hurdle'?jumpTime<.16:
+          o.type==='duck'?duckTime<.16:false;
+        const color=near&&active?'#ff405d':o.warning.userData.baseColor;
+        o.warning.material.color.set(color);
+        o.warning.material.emissive.set(color);
+        o.warning.material.emissiveIntensity=near&&active?1.05:.35;
+        o.warning.material.opacity=near?.55+Math.abs(Math.sin(time*.018+o.phase))*.4:.42;
       }
       if(distance<.72){
         const localX=player.position.x-o.group.position.x;

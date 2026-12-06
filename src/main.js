@@ -188,7 +188,7 @@ const rivalBrains=rivals.map((rig,i)=>({
   finished:false
 }));
 function obstacleIsDangerous(o){
-  if(o.type==='swing') return Math.abs(o.pivot.rotation.z)>.28;
+  if(o.type==='swing' || o.type==='spinner') return Math.abs(o.pivot.rotation.z)>.28;
   if(o.type==='crusher') return o.head.position.y<1.55;
   if(o.type==='slider') return Math.abs(o.wall.position.x)<.62;
   if(o.type==='hurdle' || o.type==='duck') return true;
@@ -277,8 +277,16 @@ function addObstacle(type,z,lane,phase=0) {
     box(group,[2.25,.28,.5],mats.purple,[0,1.38,0]);
     for(const x of [-1.02,1.02]) box(group,[.18,1.5,.2],mats.dark,[x,.75,0]);
     obstacles.push({group,type,lane,phase,halfX:1.18,halfZ:.55});
+  } else if(type==='spinner') {
+    const pivot=new THREE.Group(); pivot.position.y=.78; group.add(pivot);
+    box(pivot,[2.65,.22,.34],mats.orange,[0,0,0]);
+    for(const x of [-1.18,1.18]) {
+      const cap=new THREE.Mesh(new THREE.SphereGeometry(.18,12,10),mats.gold);
+      cap.position.x=x; pivot.add(cap);
+    }
+    obstacles.push({group,pivot,type,lane,phase,halfX:1.48,halfZ:.58});
   }
-  const warningColor=type==='hurdle'?'#ffb347':type==='duck'?'#b58cff':type==='slider'?'#62f0b2':'#ffe36e';
+  const warningColor=type==='hurdle'?'#ffb347':type==='duck'?'#b58cff':type==='slider'?'#62f0b2':type==='spinner'?'#ff8b45':'#ffe36e';
   const warning=new THREE.Mesh(new THREE.TorusGeometry(.48,.035,6,24),new THREE.MeshStandardMaterial({color:warningColor,emissive:warningColor,emissiveIntensity:.35,transparent:true,opacity:.72}));
   warning.rotation.x=Math.PI/2; warning.position.set(0,.055,.48); warning.userData.baseColor=warningColor; group.add(warning);
   obstacles[obstacles.length-1].warning=warning;
@@ -309,14 +317,41 @@ function randomForLevel(seed){
   let state=(seed*9301+49297)%233280;
   return ()=>{ state=(state*9301+49297)%233280; return state/233280; };
 }
+const trackDecorations=[];
+function buildTrackDecorations(levelNumber){
+  trackDecorations.forEach(group=>{
+    scene.remove(group);
+    group.traverse(node=>{if(node.geometry) node.geometry.dispose();});
+  });
+  trackDecorations.length=0;
+  const theme=levelThemes[Math.floor((levelNumber-1)/5)%levelThemes.length];
+  const flagMat=new THREE.MeshStandardMaterial({color:theme.accent,roughness:.42,emissive:theme.accent,emissiveIntensity:.16});
+  const poleMat=material('#eaf8ff',.42);
+  const baseMat=new THREE.MeshStandardMaterial({color:theme.rail,roughness:.5});
+  for(let i=0;i<12;i++){
+    const z=-8-i*6.1;
+    for(const side of [-1,1]){
+      const group=new THREE.Group();
+      group.position.set(side*5.05,0,z);
+      const pole=new THREE.Mesh(new THREE.CylinderGeometry(.075,.11,2.7,10),poleMat);
+      pole.position.y=1.35; pole.castShadow=true; group.add(pole);
+      const flag=new THREE.Mesh(new THREE.BoxGeometry(.78,.42,.08),flagMat);
+      flag.position.set(-side*.38,2.32,0); flag.rotation.z=side*.08; flag.castShadow=true; group.add(flag);
+      const base=new THREE.Mesh(new THREE.CylinderGeometry(.34,.42,.22,12),baseMat);
+      base.position.y=.11; base.castShadow=true; group.add(base);
+      scene.add(group); trackDecorations.push(group);
+    }
+  }
+}
 function buildLevel(levelNumber){
   applyLevelTheme(levelNumber);
+  buildTrackDecorations(levelNumber);
   obstacles.forEach(o=>scene.remove(o.group));
   obstacles.length=0;
   const tier=levelNumber<5?'EASY':levelNumber<10?'MEDIUM':'HARD';
-  const count=Math.min(24,16+Math.floor(Math.max(0,levelNumber-1)/2));
+  const count=Math.min(30,16+Math.floor(Math.max(0,levelNumber-1)/2));
   const random=randomForLevel(levelNumber);
-  const types=levelNumber<3?['swing','crusher']:levelNumber<6?['swing','crusher','slider','hurdle']:['swing','crusher','slider','hurdle','duck'];
+  const types=levelNumber<3?['swing','crusher']:levelNumber<6?['swing','crusher','slider','hurdle']:levelNumber<10?['swing','crusher','slider','hurdle','duck']:['swing','crusher','slider','hurdle','duck','spinner'];
   let previousLane=1, previousType='';
   const spacing=64/(count-1);
   for(let i=0;i<count;i++){
@@ -325,7 +360,16 @@ function buildLevel(levelNumber){
     let type=types[Math.floor(random()*types.length)];
     if(type===previousType && types.length>1) type=types[(types.indexOf(type)+1+Math.floor(random()*(types.length-1)))%types.length];
     const phase=random()*Math.PI*2;
-    addObstacle(type,-5-i*spacing,nextLane,phase);
+    const rowZ=-5-i*spacing;
+    addObstacle(type,rowZ,nextLane,phase);
+    // Later levels sometimes block two lanes at once, always leaving one route open.
+    if(levelNumber>=4 && i>1 && random()<(levelNumber>=12 ? .42 : .24)){
+      const spareLanes=[0,1,2].filter(candidate=>candidate!==nextLane);
+      const comboLane=spareLanes[Math.floor(random()*spareLanes.length)];
+      const comboTypes=types.filter(candidate=>candidate!==type);
+      const comboType=comboTypes[Math.floor(random()*comboTypes.length)];
+      addObstacle(comboType,rowZ,comboLane,random()*Math.PI*2);
+    }
     previousLane=nextLane; previousType=type;
   }
   levelSpeed=1+Math.min(levelNumber-1,24)*.035;
@@ -630,6 +674,7 @@ function animate(time){
       const rivalDistance=Math.min(...rivals.map(r=>Math.abs(r.root.position.z-o.group.position.z)));
       if((distance<12 || rivalDistance<12) && Math.min(distance,rivalDistance)>.1){
         if(o.type==='swing') o.pivot.rotation.z=Math.sin(time*.003*levelSpeed+o.phase)*.85;
+        if(o.type==='spinner') o.pivot.rotation.z=Math.sin(time*.0042*levelSpeed+o.phase)*1.12;
         if(o.type==='crusher') {
           const drop=Math.max(0,Math.sin(time*.0022*levelSpeed+o.phase));
           o.head.position.y=2.25-drop*1.72;
@@ -640,7 +685,7 @@ function animate(time){
         const near=distance<5.5 && Math.abs(player.position.x-o.group.position.x)<1.65;
         const pulse=1+Math.sin(time*(near?.021:.009)+o.phase)*(near?.25:.12);
         o.warning.scale.set(pulse,pulse,pulse);
-        const active=o.type==='swing'?Math.abs(o.pivot.rotation.z)>.3:
+        const active=(o.type==='swing'||o.type==='spinner')?Math.abs(o.pivot.rotation.z)>.3:
           o.type==='crusher'?o.head.position.y<1.38:
           o.type==='slider'?Math.abs(o.wall.position.x)<.62:
           o.type==='hurdle'?jumpTime<.16:
@@ -661,6 +706,9 @@ function animate(time){
         if(o.type==='swing'){
           // The beam sweeps at torso height; a clear jump or duck avoids it.
           hit=Math.abs(o.pivot.rotation.z)>.3 && !jumping && !ducking;
+        } else if(o.type==='spinner'){
+          // The low rotating bar is cleared by jumping over it.
+          hit=Math.abs(o.pivot.rotation.z)>.3 && !jumping;
         } else if(o.type==='crusher'){
           // A low crusher can be cleared only while the runner is high enough.
           hit=o.head.position.y<1.38 && player.position.y<.82;

@@ -492,6 +492,26 @@ function crash(){
   tg?.HapticFeedback?.notificationOccurred?.('error');
 }
 
+const celebrationParticles=[];
+function burstCelebration(){
+  const colors=['#ffe45e','#ffffff','#ff4f79','#39e6c2','#8c62ff'];
+  for(let i=0;i<42;i++){
+    const mesh=new THREE.Mesh(new THREE.SphereGeometry(.055+Math.random()*.045,7,6),material(colors[i%colors.length],.45));
+    mesh.position.set(player.position.x,1.35,player.position.z-.2);
+    mesh.userData.velocity=new THREE.Vector3((Math.random()-.5)*5,2+Math.random()*4,(Math.random()-.5)*3);
+    mesh.userData.life=1.6+Math.random()*.7;
+    scene.add(mesh); celebrationParticles.push(mesh);
+  }
+}
+function updateCelebration(dt){
+  for(let i=celebrationParticles.length-1;i>=0;i--){
+    const p=celebrationParticles[i]; p.userData.life-=dt;
+    p.userData.velocity.y-=7*dt; p.position.addScaledVector(p.userData.velocity,dt);
+    p.rotation.x+=dt*5; p.rotation.y+=dt*7;
+    if(p.userData.life<=0){scene.remove(p);p.geometry.dispose();p.material.dispose();celebrationParticles.splice(i,1);}
+  }
+}
+
 function end(title,desc,won=false){
   if(!running)return;
   running=false; finished=true; isHolding=false; falling=false;
@@ -511,6 +531,10 @@ function end(title,desc,won=false){
     writeSave({best,wins,coins:Number(coins.textContent),currentLevel});
     document.querySelector('#again').textContent='СЛЕДУЮЩИЙ УРОВЕНЬ';
     document.querySelector('#result-text').textContent='Уровень пройден! +100 монет. Вперёд к следующему!';
+    burstCelebration();
+    playerRig.arms.forEach((arm,i)=>{arm.rotation.x=-1.9;arm.rotation.z=(i===0?-.35:.35);});
+    playerRig.forearms.forEach((arm)=>{arm.rotation.x=-.35;});
+    playerRig.legs.forEach((leg,i)=>{leg.rotation.x=i===0?-.45:.35;});
     tg?.HapticFeedback?.notificationOccurred?.('success');
   }
   else tg?.HapticFeedback?.notificationOccurred?.('error');
@@ -519,6 +543,7 @@ function end(title,desc,won=false){
 function animate(time){
   requestAnimationFrame(animate);
   const dt=Math.min((time-last)/1000||0,.04); last=time;
+  updateCelebration(dt);
   if(running){
     if(falling){
       fallTime+=dt;
@@ -544,7 +569,9 @@ function animate(time){
     player.position.x=THREE.MathUtils.damp(player.position.x,laneX[lane],10,dt);
     player.rotation.z=THREE.MathUtils.damp(player.rotation.z,-(laneX[lane]-player.position.x)*.12,8,dt);
     playerRig.arms.forEach((limb,i)=>{ limb.rotation.x=isHolding?Math.sin(time*.018+i*Math.PI)*.85:0; });
-    playerRig.legs.forEach((limb,i)=>{ limb.rotation.x=isHolding?Math.sin(time*.018+i*Math.PI+Math.PI)*.95:0; });\n    playerRig.shins.forEach((limb,i)=>{ limb.rotation.x=isHolding?Math.max(0,Math.sin(time*.018+i*Math.PI))*.82:jumpTime>0?.25:0; });\n    playerRig.forearms.forEach((limb,i)=>{ limb.rotation.x=isHolding?Math.sin(time*.018+i*Math.PI)*.28:duckTime>0?-.35:jumpTime>0?-.55:0; });
+    playerRig.legs.forEach((limb,i)=>{ limb.rotation.x=isHolding?Math.sin(time*.018+i*Math.PI+Math.PI)*.95:0; });
+    playerRig.shins.forEach((limb,i)=>{ limb.rotation.x=isHolding?Math.max(0,Math.sin(time*.018+i*Math.PI))*.82:jumpTime>0?.25:0; });
+    playerRig.forearms.forEach((limb,i)=>{ limb.rotation.x=isHolding?Math.sin(time*.018+i*Math.PI)*.28:duckTime>0?-.35:jumpTime>0?-.55:0; });
     playerRig.head.rotation.x=jumpTime>0?-.16:duckTime>0?.2:(isHolding?Math.sin(time*.018)*.045:0);
     playerRig.torso.rotation.x=jumpTime>0?-.12:duckTime>0?.22:(isHolding?-.045:0);
     const jumpLift=jumpTime>0?Math.sin((.72-jumpTime)/.72*Math.PI)*1.05:0;

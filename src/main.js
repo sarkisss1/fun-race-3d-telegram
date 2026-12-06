@@ -10,97 +10,236 @@ tg?.setBackgroundColor?.('#078fe9');
 const mount = document.querySelector('#game');
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#25b9f4');
-scene.fog = new THREE.Fog('#25b9f4', 17, 58);
-const camera = new THREE.PerspectiveCamera(54, 1, .1, 100);
-camera.position.set(0, 5.3, 10.5);
-camera.lookAt(0, 0, -4);
-const renderer = new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.7));
+scene.fog = new THREE.Fog('#25b9f4', 22, 68);
+
+const camera = new THREE.PerspectiveCamera(52, 1, .1, 100);
+camera.position.set(0, 5.2, 10.5);
+camera.lookAt(0, 1, -5);
+
+const renderer = new THREE.WebGLRenderer({ antialias:true, powerPreference:'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.7));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 mount.appendChild(renderer.domElement);
 
-scene.add(new THREE.HemisphereLight(0xbdeeff, 0x3972ad, 2.1));
-const sun = new THREE.DirectionalLight(0xffffff, 2.3);
-sun.position.set(-4, 10, 7); sun.castShadow = true; sun.shadow.mapSize.set(1024,1024); scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xc9f2ff, 0x34659b, 2.2));
+const sun = new THREE.DirectionalLight(0xffffff, 2.4);
+sun.position.set(-5, 11, 8);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+scene.add(sun);
 
-const mat = (color, roughness=.72) => new THREE.MeshStandardMaterial({color,roughness});
-const blue = mat('#087ee8'), white = mat('#ffffff'), yellow = mat('#ffd43b'), red = mat('#f33e55'), green = mat('#34d66b'), purple = mat('#8c42ed');
-const floor = new THREE.Mesh(new THREE.BoxGeometry(8,.35,55), mat('#168fe5'));
-floor.position.set(0,-.35,-18); floor.receiveShadow=true; scene.add(floor);
-for(let z=5;z>-48;z-=5){
-  const stripe=new THREE.Mesh(new THREE.BoxGeometry(7.7,.025,2.4),mat(z%10===0?'#f7fbff':'#c6ecff'));
-  stripe.position.set(0,-.16,z);scene.add(stripe);
-}
-const water = new THREE.Mesh(new THREE.PlaneGeometry(200,200),mat('#05a9ed'));
-water.rotation.x=-Math.PI/2;water.position.y=-.65;water.position.z=-15;scene.add(water);
+const material = (color, roughness=.68) => new THREE.MeshStandardMaterial({ color, roughness });
+const mats = {
+  floor: material('#168fe5'), lane: material('#f4fbff'), trim: material('#b8e9ff'),
+  blue: material('#0878ff'), red: material('#ff3d58'), gold: material('#ffd43b'),
+  purple: material('#8c42ed'), dark: material('#17365c'), white: material('#ffffff'),
+  green: material('#38d66b'), orange: material('#ff8c28')
+};
 
-function block(x,y,z,sx,sy,sz,color){
- const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),color);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m;
-}
-function makeRunner(color){
- const g=new THREE.Group();
- const body=new THREE.Mesh(new THREE.CapsuleGeometry(.34,.62,5,10),mat(color));body.position.y=.85;body.castShadow=true;g.add(body);
- const head=new THREE.Mesh(new THREE.SphereGeometry(.32,18,14),mat(color));head.position.y=1.55;head.castShadow=true;g.add(head);
- const face=new THREE.Mesh(new THREE.SphereGeometry(.035,8,8),mat('#172c49'));face.position.set(.13,1.59,.285);g.add(face);
- for(const x of [-.2,.2]){
-  const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.12,.42,4,8),mat(color));leg.position.set(x,.28,0);leg.castShadow=true;g.add(leg);
- }
- return g;
-}
-const player=makeRunner('#0878ff');player.position.set(0,0,3.2);scene.add(player);
-const rivals=[[-1.45,'#ff3d58'],[1.45,'#ffce32']].map(([x,c])=>{const r=makeRunner(c);r.position.set(x,0,1.4);scene.add(r);return r});
+const floor = new THREE.Mesh(new THREE.BoxGeometry(8, .38, 90), mats.floor);
+floor.position.set(0, -.34, -35);
+floor.receiveShadow = true;
+scene.add(floor);
 
-// Colorful lanes and simple swinging-bar obstacles for the first playable prototype.
-const swingers=[];
-for(let i=0;i<5;i++){
- const z=-5-i*7;
- block(0,.35,z,7.8,.22,1.8,white);
- const postL=block(-3.2,1.25,z, .28,2.5,.28,purple);
- const postR=block(3.2,1.25,z, .28,2.5,.28,purple);
- const bar=block(0,1.7,z,5.9,.35,.45,i%2?red:yellow);
- bar.userData.baseZ=z; bar.userData.phase=i*1.3; swingers.push(bar);
+for (let x of [-2.7, 0, 2.7]) {
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(.045, .025, 88), mats.trim);
+  stripe.position.set(x, -.13, -35);
+  scene.add(stripe);
 }
-const goal=block(0,2,-42,6,.22,.35,white);
-for(let i=0;i<12;i++){
- const cloud=new THREE.Mesh(new THREE.SphereGeometry(.5+Math.random()*.6,12,10),mat('#e9f8ff'));
- cloud.position.set((Math.random()-.5)*18,4+Math.random()*5,-Math.random()*48);scene.add(cloud);
+for (let z=4; z>-78; z-=4) {
+  const dash = new THREE.Mesh(new THREE.BoxGeometry(.11,.025,1.3), mats.lane);
+  dash.position.set(0,-.13,z);
+  scene.add(dash);
+}
+const sideRails = [-4.05,4.05].map(x => {
+  const rail = new THREE.Mesh(new THREE.BoxGeometry(.25,.55,90), mats.purple);
+  rail.position.set(x,-.05,-35); rail.castShadow=true; scene.add(rail); return rail;
+});
+
+function box(parent, size, color, pos) {
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), color);
+  mesh.position.set(...pos);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  parent.add(mesh);
+  return mesh;
+}
+function makeRunner(color) {
+  const root = new THREE.Group();
+  const suit = material(color);
+  const skin = material('#ffd1ad');
+  const dark = material('#17365c');
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(.32,.55,5,10), suit);
+  torso.position.y=.95; torso.castShadow=true; root.add(torso);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(.29,18,14), skin);
+  head.position.y=1.62; head.castShadow=true; root.add(head);
+  const hair = new THREE.Mesh(new THREE.SphereGeometry(.3,16,10,0,Math.PI*2,0,Math.PI*.48), dark);
+  hair.position.y=1.72; root.add(hair);
+  const eyes = new THREE.Mesh(new THREE.BoxGeometry(.16,.045,.025), dark);
+  eyes.position.set(0,1.64,.276); root.add(eyes);
+  const limbs=[];
+  for (const x of [-.19,.19]) {
+    const arm = new THREE.Mesh(new THREE.CapsuleGeometry(.095,.38,4,8), suit);
+    arm.position.set(x,.98,0); arm.castShadow=true; root.add(arm); limbs.push(arm);
+    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(.12,.38,4,8), dark);
+    leg.position.set(x,.32,0); leg.castShadow=true; root.add(leg); limbs.push(leg);
+  }
+  return { root, limbs };
+}
+const playerRig=makeRunner('#0878ff');
+const player=playerRig.root;
+player.position.set(0,0,3.2);
+scene.add(player);
+
+const rivals=[makeRunner('#ff3d58'),makeRunner('#ffd02f')];
+rivals[0].root.position.set(-1.35,0,1.2);
+rivals[1].root.position.set(1.35,0,1.2);
+rivals.forEach(r=>scene.add(r.root));
+
+const obstacles=[];
+const laneX=[-2.65,0,2.65];
+function addObstacle(type,z,lane,phase=0) {
+  const group=new THREE.Group();
+  group.position.set(laneX[lane],0,z);
+  if(type==='swing') {
+    const pivot=new THREE.Group(); pivot.position.y=1.3; group.add(pivot);
+    box(pivot,[2.8,.34,.42],mats.gold,[0,0,0]);
+    for(const x of [-1.25,1.25]) {
+      const cap=new THREE.Mesh(new THREE.SphereGeometry(.23,12,10),mats.red);
+      cap.position.x=x; pivot.add(cap);
+    }
+    obstacles.push({group,pivot,type,lane,phase,halfX:1.55,halfZ:.55});
+  } else if(type==='crusher') {
+    box(group,[2.25,.35,1.1],mats.red,[0,2.25,0]);
+    box(group,[.28,1.8,.28],mats.dark,[0,1.2,0]);
+    obstacles.push({group,type,lane,phase,halfX:1.25,halfZ:.7});
+  } else if(type==='slider') {
+    const wall=box(group,[2.4,1.35,.55],mats.green,[0,.82,0]);
+    obstacles.push({group,wall,type,lane,phase,halfX:1.35,halfZ:.55});
+  }
+  scene.add(group);
+}
+const sequence=[
+  ['swing',0],['crusher',2],['slider',1],['swing',2],['crusher',0],
+  ['slider',2],['swing',1],['crusher',1],['slider',0],['swing',0],
+  ['crusher',2],['slider',1],['swing',2],['crusher',0],['slider',2],
+  ['swing',1],['crusher',1],['slider',0]
+];
+sequence.forEach(([type,lane],i)=>addObstacle(type,-5-i*3.7,lane,i*.9));
+
+const finish = new THREE.Group();
+box(finish,[7,.22,.35],mats.white,[0,3.2,0]).position.y=3.2;
+for (const x of [-3.35,3.35]) box(finish,[.24,6,.24],mats.gold,[x,2.9,0]);
+for(let i=0;i<8;i++) box(finish,[.85,.85,.08],i%2?mats.dark:mats.white,[-2.975+(i%4)*1.7,3.65,0]);
+finish.position.z=-75;
+scene.add(finish);
+
+for(let i=0;i<18;i++){
+  const cloud=new THREE.Mesh(new THREE.SphereGeometry(.45+Math.random()*.55,12,10),mats.white);
+  cloud.position.set((Math.random()-.5)*18,4+Math.random()*5,-Math.random()*85);
+  scene.add(cloud);
 }
 
-let running=false, progress=0, lane=0, last=0, finished=false, isHolding=false;
-const menu=document.querySelector('#menu'),result=document.querySelector('#result');
-const status=document.querySelector('#status'),level=document.querySelector('#level');
-function resize(){const w=mount.clientWidth,h=mount.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);}
-new ResizeObserver(resize).observe(mount);resize();
+let running=false, progress=0, lane=1, isHolding=false, last=0, finished=false;
+let swipeStartX=null;
+const menu=document.querySelector('#menu');
+const result=document.querySelector('#result');
+const status=document.querySelector('#status');
+const level=document.querySelector('#level');
+const coins=document.querySelector('#coins');
 
-function start(){progress=0;lane=0;isHolding=false;player.position.set(0,0,3.2);camera.position.set(0,5.3,10.5);running=true;finished=false;menu.classList.add('hidden');result.classList.add('hidden');status.textContent='ДЕРЖИ, ЧТОБЫ БЕЖАТЬ';level.textContent='УРОВЕНЬ 1';tg?.HapticFeedback?.impactOccurred?.('medium');}
+function resize(){
+  const w=mount.clientWidth, h=mount.clientHeight;
+  camera.aspect=w/h; camera.updateProjectionMatrix(); renderer.setSize(w,h,false);
+}
+new ResizeObserver(resize).observe(mount); resize();
+
+function start(){
+  progress=0; lane=1; isHolding=false; finished=false;
+  player.position.set(0,0,3.2); player.rotation.set(0,0,0);
+  camera.position.set(0,5.2,10.5);
+  obstacles.forEach(o=>{o.group.visible=true;});
+  running=true; menu.classList.add('hidden'); result.classList.add('hidden');
+  status.textContent='ДЕРЖИ, ЧТОБЫ БЕЖАТЬ'; level.textContent='УРОВЕНЬ 1';
+  tg?.HapticFeedback?.impactOccurred?.('medium');
+}
 document.querySelector('#play').addEventListener('click',start);
 document.querySelector('#again').addEventListener('click',start);
-function movePointer(e){if(!running)return;const rect=renderer.domElement.getBoundingClientRect();const x=(e.clientX-rect.left)/rect.width;lane=x<.34?-1:x>.66?1:0;}
-renderer.domElement.addEventListener('pointerdown',e=>{if(!running)return;isHolding=true;movePointer(e);renderer.domElement.setPointerCapture?.(e.pointerId);});
-renderer.domElement.addEventListener('pointermove',e=>{if(isHolding)movePointer(e);});
-const releaseRun=()=>{isHolding=false;};
-renderer.domElement.addEventListener('pointerup',releaseRun);
-renderer.domElement.addEventListener('pointercancel',releaseRun);
-window.addEventListener('blur',releaseRun);
-function end(title,desc){running=false;finished=true;document.querySelector('#result-title').textContent=title;document.querySelector('#result-text').textContent=desc;result.classList.remove('hidden');tg?.HapticFeedback?.notificationOccurred?.('success');}
 
-function animate(t){
- requestAnimationFrame(animate);const dt=Math.min((t-last)/1000||0,.04);last=t;
- swingers.forEach(b=>{b.rotation.z=Math.sin(t*.0015+b.userData.phase)*.24;});
- if(running){
-  if(isHolding) progress+=dt*6.2;
-  player.position.x=THREE.MathUtils.damp(player.position.x,lane*1.8,8,dt);
-  player.position.z=3.2-progress;
-  player.rotation.z=THREE.MathUtils.damp(player.rotation.z,-lane*.12,8,dt);
-  player.children.forEach((part,i)=>{if(i>=2)part.rotation.x=(isHolding?Math.sin(t*.018+i)*.85:0);});
-  rivals.forEach((r,i)=>{r.position.z=1.4-progress*(.88+i*.08);r.position.x=(i===0?-1.45:1.45)+Math.sin(t*.002+i)*.25;});
-  camera.position.z=10.5-progress*.45;camera.position.x=THREE.MathUtils.damp(camera.position.x,player.position.x*.22,2,dt);camera.lookAt(player.position.x*.15,.3,player.position.z-7);
-  const hit=isHolding && swingers.some(b=>Math.abs(player.position.z-b.position.z)<.65 && Math.abs(player.position.x)<2.45 && Math.abs(Math.sin(t*.0015+b.userData.phase))>.72);
-  if(hit)end('ОЙ!','Попробуй ещё раз — ты справишься!');
-  if(progress>42)end('ФИНИШ!','Отличный забег! Уровень пройден.');
- }
- renderer.render(scene,camera);
+function changeLane(delta){
+  if(!running)return;
+  lane=THREE.MathUtils.clamp(lane+delta,0,2);
+  tg?.HapticFeedback?.selectionChanged?.();
+}
+function pointerDown(e){
+  if(!running)return;
+  isHolding=true; swipeStartX=e.clientX;
+  renderer.domElement.setPointerCapture?.(e.pointerId);
+}
+function pointerMove(e){
+  if(!running || swipeStartX===null)return;
+  const dx=e.clientX-swipeStartX;
+  if(Math.abs(dx)>24){
+    changeLane(dx>0?1:-1);
+    swipeStartX=e.clientX;
+  }
+}
+function pointerUp(){isHolding=false;swipeStartX=null;}
+renderer.domElement.addEventListener('pointerdown',pointerDown);
+renderer.domElement.addEventListener('pointermove',pointerMove);
+renderer.domElement.addEventListener('pointerup',pointerUp);
+renderer.domElement.addEventListener('pointercancel',pointerUp);
+window.addEventListener('blur',pointerUp);
+
+function end(title,desc,won=false){
+  if(!running)return;
+  running=false; finished=true; isHolding=false;
+  document.querySelector('#result-title').textContent=title;
+  document.querySelector('#result-text').textContent=desc;
+  result.classList.remove('hidden');
+  if(won){coins.textContent=String(Number(coins.textContent||0)+100);tg?.HapticFeedback?.notificationOccurred?.('success');}
+  else tg?.HapticFeedback?.notificationOccurred?.('error');
+}
+
+function animate(time){
+  requestAnimationFrame(animate);
+  const dt=Math.min((time-last)/1000||0,.04); last=time;
+  if(running){
+    if(isHolding) progress+=dt*8.4;
+    player.position.z=3.2-progress;
+    player.position.x=THREE.MathUtils.damp(player.position.x,laneX[lane],10,dt);
+    player.rotation.z=THREE.MathUtils.damp(player.rotation.z,-(laneX[lane]-player.position.x)*.12,8,dt);
+    playerRig.limbs.forEach((limb,i)=>{limb.rotation.x=isHolding?Math.sin(time*.018+i*Math.PI)*.8:0;});
+    player.position.y=isHolding?Math.abs(Math.sin(time*.018))*.08:0;
+
+    rivals.forEach((r,i)=>{
+      const rivalProgress=progress*(i===0?1.03:.94)+Math.sin(time*.0015+i)*.3;
+      r.root.position.z=1.2-rivalProgress;
+      r.root.position.x=(i===0?-1.35:1.35)+Math.sin(time*.002+i)*.18;
+      r.limbs.forEach((limb,j)=>limb.rotation.x=Math.sin(time*.018+j*Math.PI)*.7);
+    });
+
+    obstacles.forEach(o=>{
+      const distance=Math.abs(player.position.z-o.group.position.z);
+      if(distance<7 && distance>.1){
+        if(o.type==='swing') o.pivot.rotation.z=Math.sin(time*.003+o.phase)*.85;
+        if(o.type==='crusher') o.group.position.y=.12+Math.max(0,Math.sin(time*.002+o.phase))*.7;
+        if(o.type==='slider') o.wall.position.x=Math.sin(time*.002+o.phase)*.75;
+      }
+      if(distance<.72 && Math.abs(player.position.x-o.group.position.x)<o.halfX+.22){
+        if(o.type!=='swing' || Math.abs(o.pivot.rotation.z)>.28){
+          end('СТОЛКНОВЕНИЕ!','Попробуй выбрать другую полосу и вовремя отпустить экран.');
+        }
+      }
+    });
+    camera.position.z=10.5-progress*.43;
+    camera.position.x=THREE.MathUtils.damp(camera.position.x,player.position.x*.18,2.5,dt);
+    camera.lookAt(player.position.x*.12,.65,player.position.z-7);
+    if(progress>77)end('ФИНИШ!','Отличный забег! Ты прошёл уровень.',true);
+    if(player.position.y>.01)player.rotation.x=Math.sin(time*.018)*.035;
+  }
+  renderer.render(scene,camera);
 }
 requestAnimationFrame(animate);

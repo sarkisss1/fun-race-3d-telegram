@@ -353,7 +353,7 @@ for(let i=0;i<18;i++){
 
 let running=false, progress=0, lane=1, isHolding=false, last=0, finished=false, falling=false, fallTime=0;
 let swipeStartX=null, swipeStartY=null;
-let jumpTime=0, duckTime=0;
+let jumpTime=0, duckTime=0, cameraShake=0;
 const menu=document.querySelector('#menu');
 const result=document.querySelector('#result');
 const status=document.querySelector('#status');
@@ -387,7 +387,7 @@ new ResizeObserver(resize).observe(mount); resize();
 function start(){
   selectedLevel=Math.max(1,Math.min(selectedLevel,currentLevel));
   progress=0; lane=1; isHolding=false; finished=false; falling=false; fallTime=0;
-  jumpTime=0; duckTime=0; player.scale.set(1,1,1);
+  jumpTime=0; duckTime=0; cameraShake=0; player.scale.set(1,1,1);
   player.position.set(0,0,3.2); player.rotation.set(0,0,0);
   playerRig.arms.forEach(p=>p.rotation.set(0,0,0));
   playerRig.legs.forEach(p=>p.rotation.set(0,0,0));
@@ -511,7 +511,7 @@ window.addEventListener('keyup', e => {
 
 function crash(){
   if(falling || !running) return;
-  falling=true; fallTime=0; isHolding=false;
+  falling=true; fallTime=0; isHolding=false; cameraShake=.48;
   spawnBurst(new THREE.Vector3(player.position.x,.85,player.position.z),18,['#fff2a6','#ff536b','#55dfff','#ffffff'],2.8);
   status.textContent='УПАЛ!';
   tg?.HapticFeedback?.notificationOccurred?.('error');
@@ -567,6 +567,19 @@ function end(title,desc,won=false){
   else tg?.HapticFeedback?.notificationOccurred?.('error');
 }
 
+function renderWithShake(dt){
+  if(cameraShake<=0){renderer.render(scene,camera);return;}
+  cameraShake=Math.max(0,cameraShake-dt*1.65);
+  const amount=cameraShake*cameraShake;
+  const offsetX=(Math.random()-.5)*amount;
+  const offsetY=(Math.random()-.5)*amount*.72;
+  camera.position.x+=offsetX;
+  camera.position.y+=offsetY;
+  renderer.render(scene,camera);
+  camera.position.x-=offsetX;
+  camera.position.y-=offsetY;
+}
+
 function animate(time){
   requestAnimationFrame(animate);
   const dt=Math.min((time-last)/1000||0,.04); last=time;
@@ -586,7 +599,7 @@ function animate(time){
       playerRig.head.rotation.x=THREE.MathUtils.damp(playerRig.head.rotation.x,.28,6,dt);
       camera.lookAt(player.position.x,.55,player.position.z-5);
       if(fallTime>.9) end('ТЫ УПАЛ!','Попробуй ещё раз — выбери момент для пробежки.');
-      renderer.render(scene,camera);
+      renderWithShake(dt);
       return;
     }
     if(isHolding) progress+=dt*8.4;
@@ -649,6 +662,6 @@ function animate(time){
     if(progress>77)end('ФИНИШ!','Отличный забег! Ты прошёл уровень.',true);
     if(player.position.y>.01)player.rotation.x=Math.sin(time*.018)*.035;
   }
-  renderer.render(scene,camera);
+  renderWithShake(dt);
 }
 requestAnimationFrame(animate);

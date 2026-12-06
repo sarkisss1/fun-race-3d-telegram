@@ -130,12 +130,12 @@ function addObstacle(type,z,lane,phase=0) {
     }
     obstacles.push({group,pivot,type,lane,phase,halfX:1.55,halfZ:.55});
   } else if(type==='crusher') {
-    box(group,[2.25,.35,1.1],mats.red,[0,2.25,0]);
+    const head=box(group,[2.25,.35,1.1],mats.red,[0,2.25,0]);
     box(group,[.28,1.8,.28],mats.dark,[0,1.2,0]);
-    obstacles.push({group,type,lane,phase,halfX:1.25,halfZ:.7});
+    obstacles.push({group,head,type,lane,phase,halfX:1.25,halfZ:.7});
   } else if(type==='slider') {
-    const wall=box(group,[2.4,1.35,.55],mats.green,[0,.82,0]);
-    obstacles.push({group,wall,type,lane,phase,halfX:1.35,halfZ:.55});
+    const wall=box(group,[1.55,1.35,.55],mats.green,[0,.82,0]);
+    obstacles.push({group,wall,type,lane,phase,halfX:.9,halfZ:.55});
   }
   scene.add(group);
 }
@@ -197,6 +197,7 @@ function start(){
     o.group.visible=true; o.group.position.y=0;
     if(o.pivot) o.pivot.rotation.set(0,0,0);
     if(o.wall) o.wall.position.x=0;
+    if(o.head) o.head.position.y=2.25;
   });
   rivals[0].root.position.set(-1.35,0,1.2);
   rivals[1].root.position.set(1.35,0,1.2);
@@ -303,13 +304,22 @@ function animate(time){
       const distance=Math.abs(player.position.z-o.group.position.z);
       if(distance<7 && distance>.1){
         if(o.type==='swing') o.pivot.rotation.z=Math.sin(time*.003+o.phase)*.85;
-        if(o.type==='crusher') o.group.position.y=.12+Math.max(0,Math.sin(time*.002+o.phase))*.7;
-        if(o.type==='slider') o.wall.position.x=Math.sin(time*.002+o.phase)*.75;
+        if(o.type==='crusher') {\n          const drop=Math.max(0,Math.sin(time*.0022+o.phase));\n          o.head.position.y=2.25-drop*1.72;\n        }\n        if(o.type==='slider') o.wall.position.x=Math.sin(time*.0021+o.phase)*1.12;
       }
-      if(isHolding && distance<.72 && Math.abs(player.position.x-o.group.position.x)<o.halfX+.22){
-        if(o.type!=='swing' || Math.abs(o.pivot.rotation.z)>.28){
-          crash();
+      if(isHolding && distance<.58){
+        const localX=player.position.x-o.group.position.x;
+        let hit=false;
+        if(o.type==='swing'){
+          // The rotating bar is dangerous only while it sweeps through runner height.
+          hit=Math.abs(localX)<1.45 && Math.abs(o.pivot.rotation.z)>.3;
+        } else if(o.type==='crusher'){
+          // A raised press is safe; the descending head is the danger.
+          hit=Math.abs(localX)<1.2 && o.head.position.y<1.38;
+        } else if(o.type==='slider'){
+          // The moving wall leaves a gap that can be crossed when it slides aside.
+          hit=Math.abs(localX-o.wall.position.x)<.98;
         }
+        if(hit) crash();
       }
     });
     camera.position.z=10.5-progress*.43;

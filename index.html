@@ -12,13 +12,14 @@
     <div id="app">
       <header class="topbar">
         <div class="brand"><span class="crown">♛</span><span>FUN RACE <b>3D</b></span></div>
-        <div class="coins">🪙 <span id="coins">1250</span></div>
+        <div class="top-actions"><button id="sound-toggle" class="icon-button" aria-label="Выключить звук">🔊</button><div class="coins">🪙 <span id="coins">1250</span></div></div>
       </header>
       <main id="game-wrap">
         <div class="hud">
           <span id="level">УРОВЕНЬ 1</span>
           <span id="distance">0%</span>
           <span id="status">ГОТОВ?</span>
+          <button id="pause" class="icon-button pause-button hidden" aria-label="Пауза">Ⅱ</button>
         </div>
         <div id="game"></div>
         <section id="menu" class="menu">
@@ -37,6 +38,7 @@
           <div id="level-grid" class="level-grid"></div>
           <p class="level-note">Побеждай, чтобы открывать новые трассы!</p>
         </section>
+        <section id="pause-screen" class="pause-screen hidden"><p class="eyebrow">ПЕРЕДЫШКА</p><h2>ПАУЗА</h2><button id="resume" class="play">▶ ПРОДОЛЖИТЬ</button><button id="exit-run" class="secondary-button">В МЕНЮ</button></section>
         <div id="result" class="result hidden">
           <h2 id="result-title">ФИНИШ!</h2>
           <p id="result-text">Отличный забег!</p>

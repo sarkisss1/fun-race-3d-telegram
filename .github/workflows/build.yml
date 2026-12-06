@@ -20,5 +20,7 @@ jobs:
         run: npm install
       - name: Run tests
         run: npm test
+      - name: Audit dependencies
+        run: npm audit --audit-level=moderate
       - name: Build Telegram Mini App
         run: npm run build

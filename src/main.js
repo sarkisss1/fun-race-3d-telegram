@@ -3,6 +3,7 @@ import { disposeObjectTree } from './resource-utils.js';
 import { getRaceResult, formatRaceTime } from './race-results.js';
 import { getFrameDeltaSeconds } from './frame-time.js';
 import { advanceRivalProgress } from './rival-progress.js';
+import { getFollowCameraPose } from './camera-follow.js';
 import './style.css';
 
 const tg = window.Telegram?.WebApp;
@@ -195,6 +196,18 @@ const playerRig=makeRunner('#0878ff');
 const player=playerRig.root;
 player.position.set(0,0,3.2);
 scene.add(player);
+
+function updateFollowCamera(dt=0,snap=false){
+  const pose=getFollowCameraPose(player.position);
+  if(snap){
+    camera.position.set(pose.cameraX,pose.cameraY,pose.cameraZ);
+  } else {
+    camera.position.x=THREE.MathUtils.damp(camera.position.x,pose.cameraX,8,dt);
+    camera.position.y=THREE.MathUtils.damp(camera.position.y,pose.cameraY,8,dt);
+    camera.position.z=THREE.MathUtils.damp(camera.position.z,pose.cameraZ,8,dt);
+  }
+  camera.lookAt(pose.targetX,pose.targetY,pose.targetZ);
+}
 
 const laneX=[-2.65,0,2.65];
 const rivals=[makeRunner('#ff3d58','#fff0a6',1),makeRunner('#ffd02f','#ff6b35',2)];
@@ -512,7 +525,7 @@ function start(){
   playerRig.forearms.forEach(p=>p.rotation.set(0,0,0));
   playerRig.head.rotation.set(0,0,0);
   playerRig.torso.rotation.set(0,0,0);
-  camera.position.set(0,5.2,10.5);
+  updateFollowCamera(0,true);
   buildLevel(selectedLevel);
   obstacles.forEach(o=>{
     o.group.visible=true; o.group.position.y=0;
@@ -763,7 +776,7 @@ function animate(time){
       });
       playerRig.torso.rotation.x=THREE.MathUtils.damp(playerRig.torso.rotation.x,-.42,7,dt);
       playerRig.head.rotation.x=THREE.MathUtils.damp(playerRig.head.rotation.x,.28,6,dt);
-      camera.lookAt(player.position.x,.55,player.position.z-5);
+      updateFollowCamera(dt);
       if(fallTime>.9) end('ТЫ УПАЛ!','Попробуй ещё раз — выбери момент для пробежки.');
       renderWithShake(dt);
       return;
@@ -875,9 +888,7 @@ function animate(time){
         }
       });
     });
-    camera.position.z=10.5-progress*.43;
-    camera.position.x=THREE.MathUtils.damp(camera.position.x,player.position.x*.18,2.5,dt);
-    camera.lookAt(player.position.x*.12,.65,player.position.z-7);
+    updateFollowCamera(dt);
     if(progress>=PLAYER_FINISH_PROGRESS){
       registerFinish('player',time);
       const raceResult=getRaceResult(finishOrder,'player');

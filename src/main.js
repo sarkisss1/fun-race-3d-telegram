@@ -183,6 +183,8 @@ const rivalBrains=rivals.map((rig,i)=>({
   speed:i===0?7.8:7.15,
   think:0,
   stun:0,
+  jump:0,
+  duck:0,
   finished:false
 }));
 function obstacleIsDangerous(o){
@@ -214,24 +216,34 @@ function updateRivals(dt,time){
           .filter(o=>o.group.position.z<rivalZ+.2 && o.group.position.z>rivalZ-4.1)
           .sort((a,b)=>Math.abs(a.group.position.z-rivalZ)-Math.abs(b.group.position.z-rivalZ))[0];
         if(upcoming && upcoming.lane===brain.lane && obstacleIsDangerous(upcoming)){
-          const options=[0,1,2]
-            .filter(candidate=>candidate!==brain.lane && rivalLaneIsClear(candidate,upcoming.group.position.z))
-            .sort((a,b)=>Math.abs(a-brain.lane)-Math.abs(b-brain.lane));
-          if(options.length) brain.lane=options[0];
-          else brain.stun=.38;
+          const gap=rivalZ-upcoming.group.position.z;
+          if((upcoming.type==='hurdle' || upcoming.type==='duck') && gap<3.15){
+            if(upcoming.type==='hurdle' && brain.jump<=0 && brain.duck<=0) brain.jump=.72;
+            else if(upcoming.type==='duck' && brain.duck<=0 && brain.jump<=0) brain.duck=.82;
+          } else {
+            const options=[0,1,2]
+              .filter(candidate=>candidate!==brain.lane && rivalLaneIsClear(candidate,upcoming.group.position.z))
+              .sort((a,b)=>Math.abs(a-brain.lane)-Math.abs(b-brain.lane));
+            if(options.length) brain.lane=options[0];
+            else brain.stun=.38;
+          }
         }
         brain.think=.18+((i+1)*.07);
       }
     }
+    brain.jump=Math.max(0,brain.jump-dt);
+    brain.duck=Math.max(0,brain.duck-dt);
     const targetX=laneX[brain.lane];
     rig.root.position.x=THREE.MathUtils.damp(rig.root.position.x,targetX,7,dt);
     rig.root.position.z=1.2-brain.progress;
-    rig.root.position.y=brain.stun>0?0:Math.abs(Math.sin(time*.018+i))*0.055;
+    const rivalJump=brain.jump>0?Math.sin((.72-brain.jump)/.72*Math.PI)*.82:0;
+    rig.root.position.y=brain.stun>0?0:rivalJump+(brain.duck>0?-.2:Math.abs(Math.sin(time*.018+i))*0.055);
+    rig.root.scale.y=brain.duck>0?.68:1;
     rig.arms.forEach((limb,j)=>{
-      limb.rotation.x=brain.stun>0?-.3:Math.sin(time*.018+j*Math.PI+i)*.78;
+      limb.rotation.x=brain.stun>0?-.3:brain.jump>0?-.95:brain.duck>0?1.05:Math.sin(time*.018+j*Math.PI+i)*.78;
     });
     rig.legs.forEach((limb,j)=>{
-      limb.rotation.x=brain.stun>0?0:Math.sin(time*.018+j*Math.PI+Math.PI+i)*.88;
+      limb.rotation.x=brain.stun>0?0:brain.jump>0?-.35:brain.duck>0?-.25:Math.sin(time*.018+j*Math.PI+Math.PI+i)*.88;
     });
     rig.head.rotation.x=brain.stun>0?-.18:Math.sin(time*.018+i)*.035;
     if(brain.progress>=78) brain.finished=true;
@@ -396,7 +408,10 @@ function start(){
     brain.lane=i===0?0:2;
     brain.think=.25+i*.12;
     brain.stun=0;
+    brain.jump=0;
+    brain.duck=0;
     brain.finished=false;
+    rivals[i].root.scale.set(1,1,1);
     rivals[i].root.position.set(laneX[brain.lane],0,1.2);
     rivals[i].root.rotation.set(0,0,0);
   });

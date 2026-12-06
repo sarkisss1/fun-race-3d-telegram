@@ -71,22 +71,40 @@ function makeRunner(color) {
   const suit = material(color);
   const skin = material('#ffd1ad');
   const dark = material('#17365c');
-  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(.32,.55,5,10), suit);
-  torso.position.y=.95; torso.castShadow=true; root.add(torso);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(.29,18,14), skin);
-  head.position.y=1.62; head.castShadow=true; root.add(head);
-  const hair = new THREE.Mesh(new THREE.SphereGeometry(.3,16,10,0,Math.PI*2,0,Math.PI*.48), dark);
-  hair.position.y=1.72; root.add(hair);
+  const shoe = material('#f7fbff',.42);
+
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(.32,.55,6,12), suit);
+  torso.position.y=.98; torso.castShadow=true; root.add(torso);
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(.105,.12,.16,10), skin);
+  neck.position.y=1.42; root.add(neck);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(.29,20,16), skin);
+  head.position.y=1.68; head.castShadow=true; root.add(head);
+  const hair = new THREE.Mesh(new THREE.SphereGeometry(.3,18,12,0,Math.PI*2,0,Math.PI*.48), dark);
+  hair.position.y=1.78; root.add(hair);
   const eyes = new THREE.Mesh(new THREE.BoxGeometry(.16,.045,.025), dark);
-  eyes.position.set(0,1.64,.276); root.add(eyes);
-  const limbs=[];
-  for (const x of [-.19,.19]) {
-    const arm = new THREE.Mesh(new THREE.CapsuleGeometry(.095,.38,4,8), suit);
-    arm.position.set(x,.98,0); arm.castShadow=true; root.add(arm); limbs.push(arm);
-    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(.12,.38,4,8), dark);
-    leg.position.set(x,.32,0); leg.castShadow=true; root.add(leg); limbs.push(leg);
+  eyes.position.set(0,1.69,.276); root.add(eyes);
+
+  const limbs=[], arms=[], legs=[];
+  for (const side of [-1,1]) {
+    const armPivot=new THREE.Group();
+    armPivot.position.set(side*.39,1.27,0);
+    root.add(armPivot);
+    const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.095,.38,5,10),suit);
+    arm.position.y=-.25; arm.castShadow=true; armPivot.add(arm);
+    const hand=new THREE.Mesh(new THREE.SphereGeometry(.105,12,10),skin);
+    hand.position.y=-.51; armPivot.add(hand);
+    arms.push(armPivot); limbs.push(armPivot);
+
+    const legPivot=new THREE.Group();
+    legPivot.position.set(side*.19,.62,0);
+    root.add(legPivot);
+    const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.12,.4,5,10),dark);
+    leg.position.y=-.27; leg.castShadow=true; legPivot.add(leg);
+    const foot=new THREE.Mesh(new THREE.BoxGeometry(.23,.13,.38),shoe);
+    foot.position.set(0,-.52,.09); foot.castShadow=true; legPivot.add(foot);
+    legs.push(legPivot); limbs.push(legPivot);
   }
-  return { root, limbs };
+  return {root,limbs,arms,legs};
 }
 const playerRig=makeRunner('#0878ff');
 const player=playerRig.root;
@@ -271,14 +289,14 @@ function animate(time){
     player.position.z=3.2-progress;
     player.position.x=THREE.MathUtils.damp(player.position.x,laneX[lane],10,dt);
     player.rotation.z=THREE.MathUtils.damp(player.rotation.z,-(laneX[lane]-player.position.x)*.12,8,dt);
-    playerRig.limbs.forEach((limb,i)=>{limb.rotation.x=isHolding?Math.sin(time*.018+i*Math.PI)*.8:0;});
+    playerRig.arms.forEach((limb,i)=>{ limb.rotation.x=isHolding?Math.sin(time*.018+i*Math.PI)*.85:0; });\n    playerRig.legs.forEach((limb,i)=>{ limb.rotation.x=isHolding?Math.sin(time*.018+i*Math.PI+Math.PI)*.95:0; });
     player.position.y=isHolding?Math.abs(Math.sin(time*.018))*.08:0;
 
     rivals.forEach((r,i)=>{
       const rivalProgress=progress*(i===0?1.03:.94)+Math.sin(time*.0015+i)*.3;
       r.root.position.z=1.2-rivalProgress;
       r.root.position.x=(i===0?-1.35:1.35)+Math.sin(time*.002+i)*.18;
-      r.limbs.forEach((limb,j)=>limb.rotation.x=Math.sin(time*.018+j*Math.PI)*.7);
+      r.arms.forEach((limb,j)=>limb.rotation.x=Math.sin(time*.018+j*Math.PI+i)*.78);\n      r.legs.forEach((limb,j)=>limb.rotation.x=Math.sin(time*.018+j*Math.PI+Math.PI+i)*.88);
     });
 
     obstacles.forEach(o=>{

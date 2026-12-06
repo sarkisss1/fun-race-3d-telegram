@@ -373,25 +373,26 @@ function buildLevel(levelNumber){
   const count=Math.min(36,16+Math.floor(Math.max(0,levelNumber-1)*.55));
   const random=randomForLevel(levelNumber);
   const types=levelNumber<3?['swing','crusher']:levelNumber<6?['swing','crusher','slider','hurdle']:levelNumber<8?['swing','crusher','slider','hurdle','duck']:['swing','crusher','slider','hurdle','duck','spinner'];
-  let previousLane=1, previousType='';
+  let safeLane=1, previousType='';
   const spacing=64/(count-1);
   for(let i=0;i<count;i++){
-    let nextLane=Math.floor(random()*3);
-    if(nextLane===previousLane) nextLane=(nextLane+1+Math.floor(random()*2))%3;
+    // Plan a continuous safe route: the open lane can move by only one lane per row.
+    const reachableLanes=[Math.max(0,safeLane-1),safeLane,Math.min(2,safeLane+1)];
+    safeLane=reachableLanes[Math.floor(random()*reachableLanes.length)];
+    const blockedLanes=[0,1,2].filter(candidate=>candidate!==safeLane);
+    const firstLane=blockedLanes[Math.floor(random()*blockedLanes.length)];
     let type=types[Math.floor(random()*types.length)];
     if(type===previousType && types.length>1) type=types[(types.indexOf(type)+1+Math.floor(random()*(types.length-1)))%types.length];
-    const phase=random()*Math.PI*2;
     const rowZ=-5-i*spacing;
-    addObstacle(type,rowZ,nextLane,phase);
-    // Later levels sometimes block two lanes at once, always leaving one route open.
+    addObstacle(type,rowZ,firstLane,random()*Math.PI*2);
+    // Harder levels may block the second lane, but never the planned safe lane.
     if(levelNumber>=4 && i>1 && random()<(levelNumber>=12 ? .42 : .24)){
-      const spareLanes=[0,1,2].filter(candidate=>candidate!==nextLane);
-      const comboLane=spareLanes[Math.floor(random()*spareLanes.length)];
+      const comboLane=blockedLanes.find(candidate=>candidate!==firstLane);
       const comboTypes=types.filter(candidate=>candidate!==type);
       const comboType=comboTypes[Math.floor(random()*comboTypes.length)];
       addObstacle(comboType,rowZ,comboLane,random()*Math.PI*2);
     }
-    previousLane=nextLane; previousType=type;
+    previousType=type;
   }
   levelSpeed=1+Math.min(levelNumber-1,24)*.035;
   level.textContent='УРОВЕНЬ '+levelNumber+' · '+tier;

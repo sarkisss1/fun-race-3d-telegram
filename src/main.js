@@ -635,7 +635,7 @@ window.addEventListener('keydown', e => {
   if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') changeLane(1);
   if (e.key === 'ArrowUp' || e.key.toLowerCase() === 'w') triggerJump();
   if (e.key === 'ArrowDown' || e.key.toLowerCase() === 's') triggerDuck();
-  if (e.code === 'Space' && running) { e.preventDefault(); isHolding = true; }
+  if (e.code === 'Space' && running && !paused) { e.preventDefault(); isHolding = true; }
 });
 window.addEventListener('keyup', e => {
   if (e.code === 'Space') isHolding = false;

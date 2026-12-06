@@ -25,6 +25,16 @@
           <h1>ПРОЙДИ<br><span>ПРЕПЯТСТВИЯ!</span></h1>
           <p class="hint">Зажми экран, чтобы бежать. Отпусти, чтобы остановиться. Свайпай влево/вправо для смены полосы, вверх — прыжок, вниз — пригнуться.</p>
           <button id="play" class="play">▶ ИГРАТЬ</button>
+          <button id="open-levels" class="secondary-button">ВЫБРАТЬ УРОВЕНЬ</button>
+        </section>
+        <section id="level-select" class="level-select hidden">
+          <div class="level-select-head">
+            <div><p class="eyebrow">ТВОЙ ПРОГРЕСС</p><h2>ВЫБЕРИ УРОВЕНЬ</h2></div>
+            <button id="close-levels" class="close-levels" aria-label="Закрыть">✕</button>
+          </div>
+          <p class="level-progress">Открыто уровней: <b id="unlocked-count">1</b></p>
+          <div id="level-grid" class="level-grid"></div>
+          <p class="level-note">Побеждай, чтобы открывать новые трассы!</p>
         </section>
         <div id="result" class="result hidden">
           <h2 id="result-title">ФИНИШ!</h2>

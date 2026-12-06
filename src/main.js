@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { disposeObjectTree } from './resource-utils.js';
+import { getRaceResult, formatRaceTime } from './race-results.js';
 import './style.css';
 
 const tg = window.Telegram?.WebApp;
@@ -272,7 +273,10 @@ function updateRivals(dt,time){
       limb.rotation.x=brain.stun>0?0:brain.jump>0?-.35:brain.duck>0?-.25:Math.sin(time*.018+j*Math.PI+Math.PI+i)*.88;
     });
     rig.head.rotation.x=brain.stun>0?-.18:Math.sin(time*.018+i)*.035;
-    if(brain.progress>=RIVAL_FINISH_PROGRESS) brain.finished=true;
+    if(brain.progress>=RIVAL_FINISH_PROGRESS && !brain.finished){
+      brain.finished=true;
+      registerFinish('rival-'+i,time);
+    }
   });
 }
 
@@ -451,6 +455,12 @@ for(let i=0;i<18;i++){
 
 let running=false, paused=false, progress=0, lane=1, isHolding=false, last=0, finished=false, falling=false, fallTime=0;
 let swipeStartX=null, swipeStartY=null;
+const finishOrder=[];
+let raceStartedAt=0;
+function registerFinish(runnerId,timestamp){
+  if(finishOrder.some(entry=>entry.runnerId===runnerId)) return;
+  finishOrder.push({runnerId,timeMs:Math.max(0,timestamp-raceStartedAt)});
+}
 let jumpTime=0, duckTime=0, cameraShake=0;
 const menu=document.querySelector('#menu');
 const result=document.querySelector('#result');
@@ -490,6 +500,7 @@ function start(){
   document.querySelector('#pause').textContent='Ⅱ';
   selectedLevel=Math.max(1,Math.min(selectedLevel,currentLevel));
   progress=0; lane=1; isHolding=false; finished=false; falling=false; fallTime=0;
+  finishOrder.length=0; raceStartedAt=performance.now();
   distanceLabel.textContent='0%';
   jumpTime=0; duckTime=0; cameraShake=0; player.scale.set(1,1,1);
   player.position.set(0,0,3.2); player.rotation.set(0,0,0);
@@ -677,13 +688,17 @@ function updateCelebration(dt){
   }
 }
 
-function end(title,desc,won=false){
+function end(title,desc,won=false,raceResult=null){
   if(!running)return;
   running=false; paused=false; finished=true; isHolding=false; falling=false;
   document.querySelector('#pause').classList.add('hidden');
   document.querySelector('#pause-screen').classList.add('hidden');
-  document.querySelector('#result-title').textContent=title;
-  document.querySelector('#result-text').textContent=desc;
+  document.querySelector('#result-title').textContent=raceResult
+    ? (raceResult.place===1?'ПОБЕДА!':`ФИНИШ — ${raceResult.place} МЕСТО`)
+    : title;
+  document.querySelector('#result-text').textContent=raceResult
+    ? `Место: ${raceResult.place} из 3. Время: ${formatRaceTime(raceResult.timeMs)}.`
+    : desc;
   result.classList.remove('hidden');
   if(won){
     coins.textContent=String(Number(coins.textContent||0)+100);
@@ -697,7 +712,7 @@ function end(title,desc,won=false){
     renderLevelGrid();
     writeSave({best,wins,coins:Number(coins.textContent),currentLevel});
     document.querySelector('#again').textContent='СЛЕДУЮЩИЙ УРОВЕНЬ';
-    document.querySelector('#result-text').textContent='Уровень пройден! +100 монет. Вперёд к следующему!';
+    document.querySelector('#result-text').textContent=(raceResult ? `Первое место! Время: ${formatRaceTime(raceResult.timeMs)}. ` : 'Уровень пройден! ')+ '+100 монет. Вперёд к следующему!';
     burstCelebration();
     playTone(660,.13,'triangle',.05); setTimeout(()=>playTone(880,.18,'triangle',.045),130);
     playerRig.arms.forEach((arm,i)=>{arm.rotation.x=-1.9;arm.rotation.z=(i===0?-.35:.35);});
@@ -861,7 +876,11 @@ function animate(time){
     camera.position.z=10.5-progress*.43;
     camera.position.x=THREE.MathUtils.damp(camera.position.x,player.position.x*.18,2.5,dt);
     camera.lookAt(player.position.x*.12,.65,player.position.z-7);
-    if(progress>=PLAYER_FINISH_PROGRESS)end('ФИНИШ!','Отличный забег! Ты прошёл уровень.',true);
+    if(progress>=PLAYER_FINISH_PROGRESS){
+      registerFinish('player',time);
+      const raceResult=getRaceResult(finishOrder,'player');
+      end('ФИНИШ!','Отличный забег! Ты прошёл уровень.',raceResult?.place===1,raceResult);
+    }
     if(player.position.y>.01)player.rotation.x=Math.sin(time*.018)*.035;
   }
   renderWithShake(dt);

@@ -370,14 +370,16 @@ function buildLevel(levelNumber){
   obstacles.forEach(o=>scene.remove(o.group));
   obstacles.length=0;
   const tier=levelNumber<5?'EASY':levelNumber<10?'MEDIUM':'HARD';
-  const count=Math.min(36,16+Math.floor(Math.max(0,levelNumber-1)*.55));
+  const count=Math.min(28,16+Math.floor(Math.max(0,levelNumber-1)*.42));
   const random=randomForLevel(levelNumber);
   const types=levelNumber<3?['swing','crusher']:levelNumber<6?['swing','crusher','slider','hurdle']:levelNumber<8?['swing','crusher','slider','hurdle','duck']:['swing','crusher','slider','hurdle','duck','spinner'];
   let safeLane=1, previousType='';
   const spacing=64/(count-1);
   for(let i=0;i<count;i++){
     // Plan a continuous safe route: the open lane can move by only one lane per row.
-    const reachableLanes=[Math.max(0,safeLane-1),safeLane,Math.min(2,safeLane+1)];
+    const reachableLanes=[safeLane];
+    if(safeLane>0) reachableLanes.push(safeLane-1);
+    if(safeLane<2) reachableLanes.push(safeLane+1);
     safeLane=reachableLanes[Math.floor(random()*reachableLanes.length)];
     const blockedLanes=[0,1,2].filter(candidate=>candidate!==safeLane);
     const firstLane=blockedLanes[Math.floor(random()*blockedLanes.length)];
@@ -386,7 +388,7 @@ function buildLevel(levelNumber){
     const rowZ=-5-i*spacing;
     addObstacle(type,rowZ,firstLane,random()*Math.PI*2);
     // Harder levels may block the second lane, but never the planned safe lane.
-    if(levelNumber>=4 && i>1 && random()<(levelNumber>=12 ? .42 : .24)){
+    if(levelNumber>=4 && i>1 && random()<(levelNumber>=12 ? .32 : .22)){
       const comboLane=blockedLanes.find(candidate=>candidate!==firstLane);
       const comboTypes=types.filter(candidate=>candidate!==type);
       const comboType=comboTypes[Math.floor(random()*comboTypes.length)];

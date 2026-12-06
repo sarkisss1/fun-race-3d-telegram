@@ -68,43 +68,80 @@ function box(parent, size, color, pos) {
 }
 function makeRunner(color) {
   const root = new THREE.Group();
-  const suit = material(color);
-  const skin = material('#ffd1ad');
-  const dark = material('#17365c');
-  const shoe = material('#f7fbff',.42);
+  const suit = material(color,.48);
+  const suitLight = material(color,.34);
+  const skin = material('#ffd1ad',.72);
+  const hairMat = material('#24334d',.82);
+  const dark = material('#17243c',.66);
+  const shoe = material('#f7fbff',.32);
+  const sole = material('#263b59',.55);
+  const eyeWhite = material('#ffffff',.3);
 
-  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(.32,.55,6,12), suit);
-  torso.position.y=.98; torso.castShadow=true; root.add(torso);
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(.105,.12,.16,10), skin);
-  neck.position.y=1.42; root.add(neck);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(.29,20,16), skin);
-  head.position.y=1.68; head.castShadow=true; root.add(head);
-  const hair = new THREE.Mesh(new THREE.SphereGeometry(.3,18,12,0,Math.PI*2,0,Math.PI*.48), dark);
-  hair.position.y=1.78; root.add(hair);
-  const eyes = new THREE.Mesh(new THREE.BoxGeometry(.16,.045,.025), dark);
-  eyes.position.set(0,1.69,.276); root.add(eyes);
+  // Rounded sporty body with a bright front panel and collar.
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(.34,.58,7,16), suit);
+  torso.position.y=1.02; torso.castShadow=true; root.add(torso);
+  const chest = new THREE.Mesh(new THREE.BoxGeometry(.36,.34,.075), suitLight);
+  chest.position.set(0,1.08,.285); chest.castShadow=true; root.add(chest);
+  const zipper = new THREE.Mesh(new THREE.BoxGeometry(.025,.43,.025), eyeWhite);
+  zipper.position.set(0,1.08,.333); root.add(zipper);
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(.17,.045,8,18), suitLight);
+  collar.position.set(0,1.39,0); collar.rotation.x=Math.PI/2; root.add(collar);
 
-  const limbs=[], arms=[], legs=[];
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(.11,.13,.17,12), skin);
+  neck.position.y=1.43; root.add(neck);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(.3,24,18), skin);
+  head.scale.set(1,1.08,.94); head.position.y=1.7; head.castShadow=true; root.add(head);
+  const hair = new THREE.Mesh(new THREE.SphereGeometry(.315,22,16,0,Math.PI*2,0,Math.PI*.53), hairMat);
+  hair.position.set(0,1.81,-.015); hair.castShadow=true; root.add(hair);
+  const fringe = new THREE.Mesh(new THREE.SphereGeometry(.19,16,12), hairMat);
+  fringe.scale.set(1,.48,.5); fringe.position.set(0,1.91,.235); root.add(fringe);
+
+  for(const side of [-1,1]){
+    const ear=new THREE.Mesh(new THREE.SphereGeometry(.065,12,10),skin);
+    ear.position.set(side*.295,1.68,0); root.add(ear);
+    const eyeSocket=new THREE.Mesh(new THREE.SphereGeometry(.067,12,10),eyeWhite);
+    eyeSocket.scale.set(1,.82,.35); eyeSocket.position.set(side*.105,1.72,.265); root.add(eyeSocket);
+    const pupil=new THREE.Mesh(new THREE.SphereGeometry(.032,10,8),dark);
+    pupil.position.set(side*.105,1.715,.29); root.add(pupil);
+    const brow=new THREE.Mesh(new THREE.BoxGeometry(.105,.025,.035),hairMat);
+    brow.position.set(side*.105,1.805,.27); root.add(brow);
+  }
+  const smile=new THREE.Mesh(new THREE.TorusGeometry(.065,.012,6,14,Math.PI),dark);
+  smile.position.set(0,1.61,.282); smile.rotation.z=Math.PI; root.add(smile);
+
+  const arms=[], legs=[];
   for (const side of [-1,1]) {
     const armPivot=new THREE.Group();
-    armPivot.position.set(side*.39,1.27,0);
+    armPivot.position.set(side*.39,1.29,0);
     root.add(armPivot);
-    const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.095,.38,5,10),suit);
-    arm.position.y=-.25; arm.castShadow=true; armPivot.add(arm);
-    const hand=new THREE.Mesh(new THREE.SphereGeometry(.105,12,10),skin);
-    hand.position.y=-.51; armPivot.add(hand);
-    arms.push(armPivot); limbs.push(armPivot);
+    const upperArm=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.28,6,12),suit);
+    upperArm.position.y=-.19; upperArm.castShadow=true; armPivot.add(upperArm);
+    const elbow=new THREE.Mesh(new THREE.SphereGeometry(.095,12,10),suitLight);
+    elbow.position.y=-.39; armPivot.add(elbow);
+    const forearm=new THREE.Mesh(new THREE.CapsuleGeometry(.085,.22,5,10),suitLight);
+    forearm.position.y=-.52; forearm.castShadow=true; armPivot.add(forearm);
+    const hand=new THREE.Mesh(new THREE.SphereGeometry(.095,12,10),skin);
+    hand.position.y=-.69; armPivot.add(hand);
+    arms.push(armPivot);
 
     const legPivot=new THREE.Group();
-    legPivot.position.set(side*.19,.62,0);
+    legPivot.position.set(side*.19,.65,0);
     root.add(legPivot);
-    const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.12,.4,5,10),dark);
-    leg.position.y=-.27; leg.castShadow=true; legPivot.add(leg);
-    const foot=new THREE.Mesh(new THREE.BoxGeometry(.23,.13,.38),shoe);
-    foot.position.set(0,-.52,.09); foot.castShadow=true; legPivot.add(foot);
-    legs.push(legPivot); limbs.push(legPivot);
+    const thigh=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.25,6,12),dark);
+    thigh.position.y=-.17; thigh.castShadow=true; legPivot.add(thigh);
+    const knee=new THREE.Mesh(new THREE.SphereGeometry(.115,12,10),dark);
+    knee.position.y=-.34; legPivot.add(knee);
+    const shin=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.24,5,10),dark);
+    shin.position.y=-.49; shin.castShadow=true; legPivot.add(shin);
+    const shoeBase=new THREE.Mesh(new THREE.BoxGeometry(.27,.12,.43),sole);
+    shoeBase.position.set(0,-.66,.105); shoeBase.castShadow=true; legPivot.add(shoeBase);
+    const sneaker=new THREE.Mesh(new THREE.BoxGeometry(.26,.13,.4),shoe);
+    sneaker.position.set(0,-.61,.12); sneaker.castShadow=true; legPivot.add(sneaker);
+    const shoeStripe=new THREE.Mesh(new THREE.BoxGeometry(.19,.025,.025),suit);
+    shoeStripe.position.set(0,-.57,.325); legPivot.add(shoeStripe);
+    legs.push(legPivot);
   }
-  return {root,limbs,arms,legs};
+  return {root,arms,legs};
 }
 const playerRig=makeRunner('#0878ff');
 const player=playerRig.root;
@@ -435,7 +472,7 @@ function end(title,desc,won=false){
   if(won){
     coins.textContent=String(Number(coins.textContent||0)+100);
     wins+=1;
-    currentLevel+=1;
+    if(selectedLevel>=currentLevel) currentLevel+=1;
     selectedLevel=currentLevel;
     if(progress>best) best=Math.floor(progress);
     bestLabel.textContent=String(best);

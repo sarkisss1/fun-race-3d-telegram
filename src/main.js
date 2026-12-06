@@ -448,8 +448,8 @@ function animate(time){
 
     obstacles.forEach(o=>{
       const distance=Math.abs(player.position.z-o.group.position.z);
-      const nearRival=rivals.some(r=>Math.abs(r.root.position.z-o.group.position.z)<7);
-      if((distance<7 || nearRival) && distance>.1){
+      const rivalDistance=Math.min(...rivals.map(r=>Math.abs(r.root.position.z-o.group.position.z)));
+      if((distance<7 || rivalDistance<7) && Math.min(distance,rivalDistance)>.1){
         if(o.type==='swing') o.pivot.rotation.z=Math.sin(time*.003*levelSpeed+o.phase)*.85;
         if(o.type==='crusher') {
           const drop=Math.max(0,Math.sin(time*.0022*levelSpeed+o.phase));

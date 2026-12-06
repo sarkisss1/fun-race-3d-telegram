@@ -68,33 +68,36 @@ for(let i=0;i<12;i++){
  cloud.position.set((Math.random()-.5)*18,4+Math.random()*5,-Math.random()*48);scene.add(cloud);
 }
 
-let running=false, progress=0, lane=0, last=0, finished=false;
+let running=false, progress=0, lane=0, last=0, finished=false, isHolding=false;
 const menu=document.querySelector('#menu'),result=document.querySelector('#result');
 const status=document.querySelector('#status'),level=document.querySelector('#level');
 function resize(){const w=mount.clientWidth,h=mount.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);}
 new ResizeObserver(resize).observe(mount);resize();
 
-function start(){progress=0;lane=0;player.position.x=0;running=true;finished=false;menu.classList.add('hidden');result.classList.add('hidden');status.textContent='БЕГИ!';level.textContent='УРОВЕНЬ 1';tg?.HapticFeedback?.impactOccurred?.('medium');}
+function start(){progress=0;lane=0;isHolding=false;player.position.set(0,0,3.2);camera.position.set(0,5.3,10.5);running=true;finished=false;menu.classList.add('hidden');result.classList.add('hidden');status.textContent='ДЕРЖИ, ЧТОБЫ БЕЖАТЬ';level.textContent='УРОВЕНЬ 1';tg?.HapticFeedback?.impactOccurred?.('medium');}
 document.querySelector('#play').addEventListener('click',start);
 document.querySelector('#again').addEventListener('click',start);
-function movePointer(e){if(!running)return;const rect=renderer.domElement.getBoundingClientRect();const x=(e.clientX-rect.left)/rect.width;lane=x<.38?-1:x>.62?1:0;tg?.HapticFeedback?.selectionChanged?.();}
-renderer.domElement.addEventListener('pointerdown',e=>{movePointer(e);});
-renderer.domElement.addEventListener('pointermove',e=>{if(e.buttons)movePointer(e);});
-renderer.domElement.addEventListener('touchstart',e=>{if(e.touches[0])movePointer(e.touches[0]);},{passive:true});
+function movePointer(e){if(!running)return;const rect=renderer.domElement.getBoundingClientRect();const x=(e.clientX-rect.left)/rect.width;lane=x<.34?-1:x>.66?1:0;}
+renderer.domElement.addEventListener('pointerdown',e=>{if(!running)return;isHolding=true;movePointer(e);renderer.domElement.setPointerCapture?.(e.pointerId);});
+renderer.domElement.addEventListener('pointermove',e=>{if(isHolding)movePointer(e);});
+const releaseRun=()=>{isHolding=false;};
+renderer.domElement.addEventListener('pointerup',releaseRun);
+renderer.domElement.addEventListener('pointercancel',releaseRun);
+window.addEventListener('blur',releaseRun);
 function end(title,desc){running=false;finished=true;document.querySelector('#result-title').textContent=title;document.querySelector('#result-text').textContent=desc;result.classList.remove('hidden');tg?.HapticFeedback?.notificationOccurred?.('success');}
 
 function animate(t){
  requestAnimationFrame(animate);const dt=Math.min((t-last)/1000||0,.04);last=t;
  swingers.forEach(b=>{b.rotation.z=Math.sin(t*.0015+b.userData.phase)*.24;});
  if(running){
-  progress+=dt*5.2;
+  if(isHolding) progress+=dt*6.2;
   player.position.x=THREE.MathUtils.damp(player.position.x,lane*1.8,8,dt);
   player.position.z=3.2-progress;
   player.rotation.z=THREE.MathUtils.damp(player.rotation.z,-lane*.12,8,dt);
-  player.children.forEach((part,i)=>{if(i>=2)part.rotation.x=Math.sin(t*.012+i)*.7;});
+  player.children.forEach((part,i)=>{if(i>=2)part.rotation.x=(isHolding?Math.sin(t*.018+i)*.85:0);});
   rivals.forEach((r,i)=>{r.position.z=1.4-progress*(.88+i*.08);r.position.x=(i===0?-1.45:1.45)+Math.sin(t*.002+i)*.25;});
   camera.position.z=10.5-progress*.45;camera.position.x=THREE.MathUtils.damp(camera.position.x,player.position.x*.22,2,dt);camera.lookAt(player.position.x*.15,.3,player.position.z-7);
-  const hit=swingers.some(b=>Math.abs(player.position.z-b.position.z)<.7 && Math.abs(player.position.x)<2.45 && Math.abs(Math.sin(t*.0015+b.userData.phase))>.88);
+  const hit=isHolding && swingers.some(b=>Math.abs(player.position.z-b.position.z)<.65 && Math.abs(player.position.x)<2.45 && Math.abs(Math.sin(t*.0015+b.userData.phase))>.72);
   if(hit)end('ОЙ!','Попробуй ещё раз — ты справишься!');
   if(progress>42)end('ФИНИШ!','Отличный забег! Уровень пройден.');
  }

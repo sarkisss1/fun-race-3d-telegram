@@ -7,8 +7,8 @@ test('follow camera stays close to the runner instead of drifting farther away',
   const halfway = getFollowCameraPose({ x: 0, z: -35.9 });
 
   assert.equal(start.cameraZ - 3.2, halfway.cameraZ - (-35.9));
-  assert.equal(start.cameraZ - 3.2, 6.5);
-  assert.equal(halfway.targetZ - (-35.9), -4.8);
+  assert.ok(Math.abs((start.cameraZ - 3.2) - 6.5) < 1e-9);
+  assert.ok(Math.abs((halfway.targetZ - (-35.9)) + 4.8) < 1e-9);
 });
 
 test('follow camera tracks lane changes while keeping the runner centered', () => {

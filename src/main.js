@@ -140,11 +140,32 @@ function addObstacle(type,z,lane,phase=0) {
   scene.add(group);
 }
 let levelSpeed=1;
+const levelThemes=[
+  {sky:'#25b9f4',floor:'#168fe5',trim:'#b8e9ff',rail:'#8c42ed',hazard:'#ff3d58',slider:'#38d66b',accent:'#ffd43b'},
+  {sky:'#29265f',floor:'#3c3b9c',trim:'#a8b5ff',rail:'#ff4f9a',hazard:'#ff657a',slider:'#48e0c2',accent:'#ffe66d'},
+  {sky:'#ffad75',floor:'#d85b82',trim:'#ffe1ad',rail:'#713a9e',hazard:'#85345f',slider:'#f8d44c',accent:'#fff0a6'},
+  {sky:'#56c98a',floor:'#167d70',trim:'#b6f2bb',rail:'#254e78',hazard:'#f15b48',slider:'#ffd166',accent:'#f9f871'},
+  {sky:'#7b54d8',floor:'#49349b',trim:'#f2d5ff',rail:'#e65fbc',hazard:'#ff6384',slider:'#4de1d2',accent:'#ffe66d'}
+];
+function applyLevelTheme(levelNumber){
+  const theme=levelThemes[Math.floor((levelNumber-1)/5)%levelThemes.length];
+  scene.background.set(theme.sky);
+  scene.fog.color.set(theme.sky);
+  mats.floor.color.set(theme.floor);
+  mats.trim.color.set(theme.trim);
+  mats.purple.color.set(theme.rail);
+  mats.red.color.set(theme.hazard);
+  mats.green.color.set(theme.slider);
+  mats.gold.color.set(theme.accent);
+  tg?.setHeaderColor?.(theme.floor);
+  tg?.setBackgroundColor?.(theme.sky);
+}
 function randomForLevel(seed){
   let state=(seed*9301+49297)%233280;
   return ()=>{ state=(state*9301+49297)%233280; return state/233280; };
 }
 function buildLevel(levelNumber){
+  applyLevelTheme(levelNumber);
   obstacles.forEach(o=>scene.remove(o.group));
   obstacles.length=0;
   const tier=levelNumber<5?'EASY':levelNumber<10?'MEDIUM':'HARD';
@@ -203,7 +224,7 @@ let currentLevel=Math.max(1,Math.floor(Number(save.currentLevel)||1));
 coins.textContent=String(Number(save.coins)||1250);
 bestLabel.textContent=String(best);
 winsLabel.textContent=String(wins);
-level.textContent='УРОВЕНЬ '+currentLevel;
+level.textContent='УРОВЕНЬ '+currentLevel+' · '+(currentLevel<5?'EASY':currentLevel<10?'MEDIUM':'HARD');
 
 function resize(){
   const w=mount.clientWidth, h=mount.clientHeight;
@@ -228,7 +249,6 @@ function start(){
   rivals[1].root.position.set(1.35,0,1.2);
   running=true; menu.classList.add('hidden'); result.classList.add('hidden');
   status.textContent='ДЕРЖИ, ЧТОБЫ БЕЖАТЬ';
-  level.textContent='УРОВЕНЬ '+currentLevel;
   document.querySelector('#again').textContent='ПОВТОРИТЬ';
   tg?.HapticFeedback?.impactOccurred?.('medium');
 }

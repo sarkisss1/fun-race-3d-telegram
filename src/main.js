@@ -422,6 +422,7 @@ let jumpTime=0, duckTime=0, cameraShake=0;
 const menu=document.querySelector('#menu');
 const result=document.querySelector('#result');
 const status=document.querySelector('#status');
+const distanceLabel=document.querySelector('#distance');
 const level=document.querySelector('#level');
 const coins=document.querySelector('#coins');
 const bestLabel=document.querySelector('#best');
@@ -452,6 +453,7 @@ new ResizeObserver(resize).observe(mount); resize();
 function start(){
   selectedLevel=Math.max(1,Math.min(selectedLevel,currentLevel));
   progress=0; lane=1; isHolding=false; finished=false; falling=false; fallTime=0;
+  distanceLabel.textContent='0%';
   jumpTime=0; duckTime=0; cameraShake=0; player.scale.set(1,1,1);
   player.position.set(0,0,3.2); player.rotation.set(0,0,0);
   playerRig.arms.forEach(p=>p.rotation.set(0,0,0));
@@ -676,6 +678,7 @@ function animate(time){
       return;
     }
     if(isHolding) progress+=dt*8.4;
+    distanceLabel.textContent=Math.min(100,Math.floor(progress/77*100))+'%';
     jumpTime=Math.max(0,jumpTime-dt);
     duckTime=Math.max(0,duckTime-dt);
     status.textContent=jumpTime>0?'ПРЫЖОК!':duckTime>0?'ПРИСЕСТЬ!':isHolding?'БЕГИ!':'СТОП';

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#079cf4" />
+    <meta name="description" content="3D obstacle race game for Telegram Mini Apps" />
+    <title>Fun Race 3D</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  </head>
+  <body>
+    <div id="app">
+      <header class="topbar">
+        <div class="brand"><span class="crown">♛</span><span>FUN RACE <b>3D</b></span></div>
+        <div class="coins">🪙 <span id="coins">1250</span></div>
+      </header>
+      <main id="game-wrap">
+        <div class="hud">
+          <span id="level">УРОВЕНЬ 1</span>
+          <span id="status">ГОТОВ?</span>
+        </div>
+        <div id="game"></div>
+        <section id="menu" class="menu">
+          <p class="eyebrow">ГОТОВ К ЗАБЕГУ?</p>
+          <h1>ПРОЙДИ<br><span>ПРЕПЯТСТВИЯ!</span></h1>
+          <p class="hint">Удерживай экран, чтобы бежать. Отпусти, чтобы остановиться.</p>
+          <button id="play" class="play">▶ ИГРАТЬ</button>
+        </section>
+        <div id="result" class="result hidden">
+          <h2 id="result-title">ФИНИШ!</h2>
+          <p id="result-text">Отличный забег!</p>
+          <button id="again" class="play">ЕЩЁ РАЗ</button>
+        </div>
+      </main>
+      <footer class="footer"><span>🏆 РЕКОРДЫ</span><span>📊 СТАТИСТИКА</span></footer>
+      <div class="touch-help">УПРАВЛЕНИЕ: УДЕРЖИВАЙ ЭКРАН</div>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

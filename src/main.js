@@ -66,7 +66,7 @@ function box(parent, size, color, pos) {
   parent.add(mesh);
   return mesh;
 }
-function makeRunner(color) {
+function makeRunner(color, accentColor='#ffffff', style=0) {
   const root = new THREE.Group();
   const suit = material(color,.48);
   const suitLight = material(color,.34);
@@ -76,6 +76,7 @@ function makeRunner(color) {
   const shoe = material('#f7fbff',.32);
   const sole = material('#263b59',.55);
   const eyeWhite = material('#ffffff',.3);
+  const accent = material(accentColor,.38);
 
   // Rounded sporty body with a bright front panel and collar.
   const torso = new THREE.Mesh(new THREE.CapsuleGeometry(.34,.58,7,16), suit);
@@ -86,6 +87,19 @@ function makeRunner(color) {
   zipper.position.set(0,1.08,.333); root.add(zipper);
   const collar = new THREE.Mesh(new THREE.TorusGeometry(.17,.045,8,18), suitLight);
   collar.position.set(0,1.39,0); collar.rotation.x=Math.PI/2; root.add(collar);
+  const chestBadge=new THREE.Mesh(new THREE.CircleGeometry(.105,18),accent);
+  chestBadge.position.set(style===1?-.19:.19,1.12,.333); root.add(chestBadge);
+  const badgeDot=new THREE.Mesh(new THREE.CircleGeometry(.035,12),eyeWhite);
+  badgeDot.position.set(style===1?-.19:.19,1.12,.338); root.add(badgeDot);
+  if(style===1){
+    const headband=new THREE.Mesh(new THREE.TorusGeometry(.292,.035,7,24),accent);
+    headband.position.set(0,1.79,0); headband.rotation.x=Math.PI/2; root.add(headband);
+  } else if(style===2){
+    const cap=new THREE.Mesh(new THREE.SphereGeometry(.31,18,12,0,Math.PI*2,0,Math.PI*.42),accent);
+    cap.position.set(0,1.84,-.015); root.add(cap);
+    const brim=new THREE.Mesh(new THREE.BoxGeometry(.36,.045,.22),accent);
+    brim.position.set(0,1.82,.22); root.add(brim);
+  }
 
   const neck = new THREE.Mesh(new THREE.CylinderGeometry(.11,.13,.17,12), skin);
   neck.position.y=1.43; root.add(neck);
@@ -116,6 +130,8 @@ function makeRunner(color) {
     root.add(armPivot);
     const upperArm=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.28,6,12),suit);
     upperArm.position.y=-.19; upperArm.castShadow=true; armPivot.add(upperArm);
+    const wristBand=new THREE.Mesh(new THREE.TorusGeometry(.087,.025,6,14),accent);
+    wristBand.position.y=-.285; wristBand.rotation.x=Math.PI/2; armPivot.add(wristBand);
     const elbow=new THREE.Mesh(new THREE.SphereGeometry(.095,12,10),suitLight);
     elbow.position.y=-.39; armPivot.add(elbow);
     const forearmPivot=new THREE.Group();
@@ -157,7 +173,7 @@ player.position.set(0,0,3.2);
 scene.add(player);
 
 const laneX=[-2.65,0,2.65];
-const rivals=[makeRunner('#ff3d58'),makeRunner('#ffd02f')];
+const rivals=[makeRunner('#ff3d58','#fff0a6',1),makeRunner('#ffd02f','#ff6b35',2)];
 rivals[0].root.position.set(laneX[0],0,1.2);
 rivals[1].root.position.set(laneX[2],0,1.2);
 rivals.forEach(r=>scene.add(r.root));
@@ -353,7 +369,9 @@ function start(){
   jumpTime=0; duckTime=0; player.scale.set(1,1,1);
   player.position.set(0,0,3.2); player.rotation.set(0,0,0);
   playerRig.arms.forEach(p=>p.rotation.set(0,0,0));
-  playerRig.legs.forEach(p=>p.rotation.set(0,0,0));\n  playerRig.shins.forEach(p=>p.rotation.set(0,0,0));\n  playerRig.forearms.forEach(p=>p.rotation.set(0,0,0));
+  playerRig.legs.forEach(p=>p.rotation.set(0,0,0));
+  playerRig.shins.forEach(p=>p.rotation.set(0,0,0));
+  playerRig.forearms.forEach(p=>p.rotation.set(0,0,0));
   playerRig.head.rotation.set(0,0,0);
   playerRig.torso.rotation.set(0,0,0);
   camera.position.set(0,5.2,10.5);
@@ -511,6 +529,8 @@ function animate(time){
         const target=(i%2===0?1:-1)*1.45;
         limb.rotation.x=THREE.MathUtils.damp(limb.rotation.x,target,8,dt);
       });
+      playerRig.torso.rotation.x=THREE.MathUtils.damp(playerRig.torso.rotation.x,-.42,7,dt);
+      playerRig.head.rotation.x=THREE.MathUtils.damp(playerRig.head.rotation.x,.28,6,dt);
       camera.lookAt(player.position.x,.55,player.position.z-5);
       if(fallTime>.9) end('ТЫ УПАЛ!','Попробуй ещё раз — выбери момент для пробежки.');
       renderer.render(scene,camera);

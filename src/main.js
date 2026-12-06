@@ -177,6 +177,8 @@ const rivals=[makeRunner('#ff3d58','#fff0a6',1),makeRunner('#ffd02f','#ff6b35',2
 rivals[0].root.position.set(laneX[0],0,1.2);
 rivals[1].root.position.set(laneX[2],0,1.2);
 rivals.forEach(r=>scene.add(r.root));
+const PLAYER_FINISH_PROGRESS=78.2;
+const RIVAL_FINISH_PROGRESS=76.2;
 const rivalBrains=rivals.map((rig,i)=>({
   progress:0,
   lane:i===0?0:2,
@@ -206,7 +208,7 @@ function updateRivals(dt,time){
     if(brain.stun>0){
       brain.stun=Math.max(0,brain.stun-dt);
     } else {
-      brain.progress=Math.min(78,brain.progress+dt*brain.speed);
+      brain.progress=Math.min(RIVAL_FINISH_PROGRESS,brain.progress+dt*brain.speed);
       const rivalZ=1.2-brain.progress;
       brain.think-=dt;
       if(brain.think<=0){
@@ -246,7 +248,7 @@ function updateRivals(dt,time){
       limb.rotation.x=brain.stun>0?0:brain.jump>0?-.35:brain.duck>0?-.25:Math.sin(time*.018+j*Math.PI+Math.PI+i)*.88;
     });
     rig.head.rotation.x=brain.stun>0?-.18:Math.sin(time*.018+i)*.035;
-    if(brain.progress>=78) brain.finished=true;
+    if(brain.progress>=RIVAL_FINISH_PROGRESS) brain.finished=true;
   });
 }
 
@@ -681,7 +683,7 @@ function animate(time){
       return;
     }
     if(isHolding) progress+=dt*8.4;
-    distanceLabel.textContent=Math.min(100,Math.floor(progress/77*100))+'%';
+    distanceLabel.textContent=Math.min(100,Math.floor(progress/PLAYER_FINISH_PROGRESS*100))+'%';
     jumpTime=Math.max(0,jumpTime-dt);
     duckTime=Math.max(0,duckTime-dt);
     status.textContent=jumpTime>0?'ПРЫЖОК!':duckTime>0?'ПРИСЕСТЬ!':isHolding?'БЕГИ!':'СТОП';
@@ -763,7 +765,7 @@ function animate(time){
     camera.position.z=10.5-progress*.43;
     camera.position.x=THREE.MathUtils.damp(camera.position.x,player.position.x*.18,2.5,dt);
     camera.lookAt(player.position.x*.12,.65,player.position.z-7);
-    if(progress>77)end('ФИНИШ!','Отличный забег! Ты прошёл уровень.',true);
+    if(progress>=PLAYER_FINISH_PROGRESS)end('ФИНИШ!','Отличный забег! Ты прошёл уровень.',true);
     if(player.position.y>.01)player.rotation.x=Math.sin(time*.018)*.035;
   }
   renderWithShake(dt);

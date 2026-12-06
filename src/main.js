@@ -160,7 +160,13 @@ function start(){
   progress=0; lane=1; isHolding=false; finished=false;
   player.position.set(0,0,3.2); player.rotation.set(0,0,0);
   camera.position.set(0,5.2,10.5);
-  obstacles.forEach(o=>{o.group.visible=true;});
+  obstacles.forEach(o=>{
+    o.group.visible=true; o.group.position.y=0;
+    if(o.pivot) o.pivot.rotation.set(0,0,0);
+    if(o.wall) o.wall.position.x=0;
+  });
+  rivals[0].root.position.set(-1.35,0,1.2);
+  rivals[1].root.position.set(1.35,0,1.2);
   running=true; menu.classList.add('hidden'); result.classList.add('hidden');
   status.textContent='ДЕРЖИ, ЧТОБЫ БЕЖАТЬ'; level.textContent='УРОВЕНЬ 1';
   tg?.HapticFeedback?.impactOccurred?.('medium');
@@ -191,7 +197,16 @@ renderer.domElement.addEventListener('pointerdown',pointerDown);
 renderer.domElement.addEventListener('pointermove',pointerMove);
 renderer.domElement.addEventListener('pointerup',pointerUp);
 renderer.domElement.addEventListener('pointercancel',pointerUp);
-window.addEventListener('blur',pointerUp);\nwindow.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key.toLowerCase()==='a')changeLane(-1);if(e.key==='ArrowRight'||e.key.toLowerCase()==='d')changeLane(1);if(e.code==='Space'&&running)isHolding=true;});\nwindow.addEventListener('keyup',e=>{if(e.code==='Space')isHolding=false;});
+window.addEventListener('blur', pointerUp);
+renderer.domElement.addEventListener('lostpointercapture', pointerUp);
+window.addEventListener('keydown', e => {
+  if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') changeLane(-1);
+  if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') changeLane(1);
+  if (e.code === 'Space' && running) { e.preventDefault(); isHolding = true; }
+});
+window.addEventListener('keyup', e => {
+  if (e.code === 'Space') isHolding = false;
+});
 
 function end(title,desc,won=false){
   if(!running)return;
@@ -208,6 +223,7 @@ function animate(time){
   const dt=Math.min((time-last)/1000||0,.04); last=time;
   if(running){
     if(isHolding) progress+=dt*8.4;
+    status.textContent=isHolding?'БЕГИ!':'СТОП';
     player.position.z=3.2-progress;
     player.position.x=THREE.MathUtils.damp(player.position.x,laneX[lane],10,dt);
     player.rotation.z=THREE.MathUtils.damp(player.rotation.z,-(laneX[lane]-player.position.x)*.12,8,dt);

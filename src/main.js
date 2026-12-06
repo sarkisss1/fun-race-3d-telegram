@@ -53,6 +53,7 @@ const player=makeRunner('#0878ff');player.position.set(0,0,3.2);scene.add(player
 const rivals=[[-1.45,'#ff3d58'],[1.45,'#ffce32']].map(([x,c])=>{const r=makeRunner(c);r.position.set(x,0,1.4);scene.add(r);return r});
 
 // Colorful lanes and simple swinging-bar obstacles for the first playable prototype.
+const swingers=[];
 for(let i=0;i<5;i++){
  const z=-5-i*7;
  block(0,.35,z,7.8,.22,1.8,white);
@@ -61,7 +62,6 @@ for(let i=0;i<5;i++){
  const bar=block(0,1.7,z,5.9,.35,.45,i%2?red:yellow);
  bar.userData.baseZ=z; bar.userData.phase=i*1.3; swingers.push(bar);
 }
-const swingers=[];
 const goal=block(0,2,-42,6,.22,.35,white);
 for(let i=0;i<12;i++){
  const cloud=new THREE.Mesh(new THREE.SphereGeometry(.5+Math.random()*.6,12,10),mat('#e9f8ff'));

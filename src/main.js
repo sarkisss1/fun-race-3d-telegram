@@ -289,6 +289,7 @@ const save=readSave();
 let best=Number(save.best)||0;
 let wins=Number(save.wins)||0;
 let currentLevel=Math.max(1,Math.floor(Number(save.currentLevel)||1));
+let selectedLevel=currentLevel;
 coins.textContent=String(Number(save.coins)||1250);
 bestLabel.textContent=String(best);
 winsLabel.textContent=String(wins);
@@ -301,13 +302,14 @@ function resize(){
 new ResizeObserver(resize).observe(mount); resize();
 
 function start(){
+  selectedLevel=Math.max(1,Math.min(selectedLevel,currentLevel));
   progress=0; lane=1; isHolding=false; finished=false; falling=false; fallTime=0;
   jumpTime=0; duckTime=0; player.scale.set(1,1,1);
   player.position.set(0,0,3.2); player.rotation.set(0,0,0);
   playerRig.arms.forEach(p=>p.rotation.set(0,0,0));
   playerRig.legs.forEach(p=>p.rotation.set(0,0,0));
   camera.position.set(0,5.2,10.5);
-  buildLevel(currentLevel);
+  buildLevel(selectedLevel);
   obstacles.forEach(o=>{
     o.group.visible=true; o.group.position.y=0;
     if(o.pivot) o.pivot.rotation.set(0,0,0);
@@ -323,12 +325,49 @@ function start(){
     rivals[i].root.position.set(laneX[brain.lane],0,1.2);
     rivals[i].root.rotation.set(0,0,0);
   });
-  running=true; menu.classList.add('hidden'); result.classList.add('hidden');
+  running=true; menu.classList.add('hidden'); result.classList.add('hidden'); document.querySelector('#level-select').classList.add('hidden');
   status.textContent='ДЕРЖИ, ЧТОБЫ БЕЖАТЬ';
   document.querySelector('#again').textContent='ПОВТОРИТЬ';
   tg?.HapticFeedback?.impactOccurred?.('medium');
 }
-document.querySelector('#play').addEventListener('click',start);
+const levelSelect=document.querySelector('#level-select');
+const levelGrid=document.querySelector('#level-grid');
+function renderLevelGrid(){
+  levelGrid.replaceChildren();
+  document.querySelector('#unlocked-count').textContent=String(currentLevel);
+  const maxVisible=Math.max(20,Math.min(60,Math.ceil(currentLevel/10)*10+10));
+  for(let n=1;n<=maxVisible;n++){
+    const unlocked=n<=currentLevel;
+    const card=document.createElement('button');
+    card.type='button';
+    card.className='level-card '+(unlocked?'unlocked':'locked')+(n===selectedLevel?' current':'');
+    card.disabled=!unlocked;
+    const number=document.createElement('strong');
+    number.textContent=String(n);
+    const caption=document.createElement('span');
+    caption.textContent=n===currentLevel?'ТЕКУЩИЙ':unlocked?'ОТКРЫТ':'ЗАКРЫТ';
+    card.append(number,caption);
+    if(!unlocked){const lock=document.createElement('span');lock.className='lock';lock.textContent='🔒';card.append(lock);}
+    card.addEventListener('click',()=>{
+      selectedLevel=n;
+      level.textContent='УРОВЕНЬ '+selectedLevel;
+      levelSelect.classList.add('hidden');
+      menu.classList.remove('hidden');
+      tg?.HapticFeedback?.selectionChanged?.();
+    });
+    levelGrid.append(card);
+  }
+}
+document.querySelector('#open-levels').addEventListener('click',()=>{
+  renderLevelGrid();
+  menu.classList.add('hidden');
+  levelSelect.classList.remove('hidden');
+});
+document.querySelector('#close-levels').addEventListener('click',()=>{
+  levelSelect.classList.add('hidden');
+  menu.classList.remove('hidden');
+});
+document.querySelector('#play').addEventListener('click',()=>{selectedLevel=currentLevel;start();});
 document.querySelector('#again').addEventListener('click',start);
 
 function changeLane(delta){
@@ -397,10 +436,12 @@ function end(title,desc,won=false){
     coins.textContent=String(Number(coins.textContent||0)+100);
     wins+=1;
     currentLevel+=1;
+    selectedLevel=currentLevel;
     if(progress>best) best=Math.floor(progress);
     bestLabel.textContent=String(best);
     winsLabel.textContent=String(wins);
     level.textContent='УРОВЕНЬ '+currentLevel;
+    renderLevelGrid();
     writeSave({best,wins,coins:Number(coins.textContent),currentLevel});
     document.querySelector('#again').textContent='СЛЕДУЮЩИЙ УРОВЕНЬ';
     document.querySelector('#result-text').textContent='Уровень пройден! +100 монет. Вперёд к следующему!';

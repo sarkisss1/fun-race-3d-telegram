@@ -111,6 +111,7 @@ const player=playerRig.root;
 player.position.set(0,0,3.2);
 scene.add(player);
 
+const laneX=[-2.65,0,2.65];
 const rivals=[makeRunner('#ff3d58'),makeRunner('#ffd02f')];
 rivals[0].root.position.set(laneX[0],0,1.2);
 rivals[1].root.position.set(laneX[2],0,1.2);
@@ -127,6 +128,7 @@ function obstacleIsDangerous(o){
   if(o.type==='swing') return Math.abs(o.pivot.rotation.z)>.28;
   if(o.type==='crusher') return o.head.position.y<1.55;
   if(o.type==='slider') return Math.abs(o.wall.position.x)<.62;
+  if(o.type==='hurdle' || o.type==='duck') return true;
   return false;
 }
 function rivalLaneIsClear(candidate, rivalZ){
@@ -175,7 +177,6 @@ function updateRivals(dt,time){
 }
 
 const obstacles=[];
-const laneX=[-2.65,0,2.65];
 function addObstacle(type,z,lane,phase=0) {
   const group=new THREE.Group();
   group.position.set(laneX[lane],0,z);
@@ -194,6 +195,14 @@ function addObstacle(type,z,lane,phase=0) {
   } else if(type==='slider') {
     const wall=box(group,[1.55,1.35,.55],mats.green,[0,.82,0]);
     obstacles.push({group,wall,type,lane,phase,halfX:.9,halfZ:.55});
+  } else if(type==='hurdle') {
+    box(group,[2.15,.42,.48],mats.orange,[0,.38,0]);
+    for(const x of [-.92,.92]) box(group,[.18,.85,.2],mats.dark,[x,.42,0]);
+    obstacles.push({group,type,lane,phase,halfX:1.12,halfZ:.52});
+  } else if(type==='duck') {
+    box(group,[2.25,.28,.5],mats.purple,[0,1.38,0]);
+    for(const x of [-1.02,1.02]) box(group,[.18,1.5,.2],mats.dark,[x,.75,0]);
+    obstacles.push({group,type,lane,phase,halfX:1.18,halfZ:.55});
   }
   scene.add(group);
 }
@@ -229,7 +238,7 @@ function buildLevel(levelNumber){
   const tier=levelNumber<5?'EASY':levelNumber<10?'MEDIUM':'HARD';
   const count=Math.min(24,16+Math.floor(Math.max(0,levelNumber-1)/2));
   const random=randomForLevel(levelNumber);
-  const types=levelNumber<3?['swing','crusher']:['swing','crusher','slider'];
+  const types=levelNumber<3?['swing','crusher']:levelNumber<6?['swing','crusher','slider','hurdle']:['swing','crusher','slider','hurdle','duck'];
   let previousLane=1, previousType='';
   const spacing=64/(count-1);
   for(let i=0;i<count;i++){
@@ -260,7 +269,8 @@ for(let i=0;i<18;i++){
 }
 
 let running=false, progress=0, lane=1, isHolding=false, last=0, finished=false, falling=false, fallTime=0;
-let swipeStartX=null;
+let swipeStartX=null, swipeStartY=null;
+let jumpTime=0, duckTime=0;
 const menu=document.querySelector('#menu');
 const result=document.querySelector('#result');
 const status=document.querySelector('#status');
@@ -292,6 +302,7 @@ new ResizeObserver(resize).observe(mount); resize();
 
 function start(){
   progress=0; lane=1; isHolding=false; finished=false; falling=false; fallTime=0;
+  jumpTime=0; duckTime=0; player.scale.set(1,1,1);
   player.position.set(0,0,3.2); player.rotation.set(0,0,0);
   playerRig.arms.forEach(p=>p.rotation.set(0,0,0));
   playerRig.legs.forEach(p=>p.rotation.set(0,0,0));
@@ -325,20 +336,33 @@ function changeLane(delta){
   lane=THREE.MathUtils.clamp(lane+delta,0,2);
   tg?.HapticFeedback?.selectionChanged?.();
 }
+function triggerJump(){
+  if(!running || falling || jumpTime>0 || duckTime>0)return;
+  jumpTime=.72;
+  tg?.HapticFeedback?.impactOccurred?.('light');
+}
+function triggerDuck(){
+  if(!running || falling || jumpTime>0 || duckTime>0)return;
+  duckTime=.72;
+  tg?.HapticFeedback?.impactOccurred?.('light');
+}
 function pointerDown(e){
   if(!running)return;
-  isHolding=true; swipeStartX=e.clientX;
+  isHolding=true; swipeStartX=e.clientX; swipeStartY=e.clientY;
   renderer.domElement.setPointerCapture?.(e.pointerId);
 }
 function pointerMove(e){
-  if(!running || swipeStartX===null)return;
-  const dx=e.clientX-swipeStartX;
-  if(Math.abs(dx)>24){
+  if(!running || swipeStartX===null || swipeStartY===null)return;
+  const dx=e.clientX-swipeStartX, dy=e.clientY-swipeStartY;
+  if(Math.abs(dx)>28 && Math.abs(dx)>Math.abs(dy)*1.15){
     changeLane(dx>0?1:-1);
-    swipeStartX=e.clientX;
+    swipeStartX=e.clientX; swipeStartY=e.clientY;
+  } else if(Math.abs(dy)>34 && Math.abs(dy)>Math.abs(dx)*1.15){
+    if(dy<0) triggerJump(); else triggerDuck();
+    swipeStartX=e.clientX; swipeStartY=e.clientY;
   }
 }
-function pointerUp(){isHolding=false;swipeStartX=null;}
+function pointerUp(){isHolding=false;swipeStartX=null;swipeStartY=null;}
 renderer.domElement.addEventListener('pointerdown',pointerDown);
 renderer.domElement.addEventListener('pointermove',pointerMove);
 renderer.domElement.addEventListener('pointerup',pointerUp);
@@ -348,6 +372,8 @@ renderer.domElement.addEventListener('lostpointercapture', pointerUp);
 window.addEventListener('keydown', e => {
   if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') changeLane(-1);
   if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') changeLane(1);
+  if (e.key === 'ArrowUp' || e.key.toLowerCase() === 'w') triggerJump();
+  if (e.key === 'ArrowDown' || e.key.toLowerCase() === 's') triggerDuck();
   if (e.code === 'Space' && running) { e.preventDefault(); isHolding = true; }
 });
 window.addEventListener('keyup', e => {
@@ -402,13 +428,21 @@ function animate(time){
       return;
     }
     if(isHolding) progress+=dt*8.4;
-    status.textContent=isHolding?'БЕГИ!':'СТОП';
+    jumpTime=Math.max(0,jumpTime-dt);
+    duckTime=Math.max(0,duckTime-dt);
+    status.textContent=jumpTime>0?'ПРЫЖОК!':duckTime>0?'ПРИСЕСТЬ!':isHolding?'БЕГИ!':'СТОП';
     player.position.z=3.2-progress;
     player.position.x=THREE.MathUtils.damp(player.position.x,laneX[lane],10,dt);
     player.rotation.z=THREE.MathUtils.damp(player.rotation.z,-(laneX[lane]-player.position.x)*.12,8,dt);
     playerRig.arms.forEach((limb,i)=>{ limb.rotation.x=isHolding?Math.sin(time*.018+i*Math.PI)*.85:0; });
     playerRig.legs.forEach((limb,i)=>{ limb.rotation.x=isHolding?Math.sin(time*.018+i*Math.PI+Math.PI)*.95:0; });
-    player.position.y=isHolding?Math.abs(Math.sin(time*.018))*.08:0;
+    const jumpLift=jumpTime>0?Math.sin((.72-jumpTime)/.72*Math.PI)*1.05:0;
+    player.scale.y=duckTime>0?.58:1;
+    player.position.y=jumpLift+(duckTime>0?-.3:(isHolding?Math.abs(Math.sin(time*.018))*.08:0));
+    playerRig.arms.forEach(limb=>{
+      if(duckTime>0) limb.rotation.x=1.15;
+      if(jumpTime>0) limb.rotation.x=-.8;
+    });
 
     updateRivals(dt,time);
 
@@ -423,7 +457,7 @@ function animate(time){
         }
         if(o.type==='slider') o.wall.position.x=Math.sin(time*.0021*levelSpeed+o.phase)*1.12;
       }
-      if(isHolding && distance<.58){
+      if(distance<.72){
         const localX=player.position.x-o.group.position.x;
         let hit=false;
         if(o.type==='swing'){
@@ -433,8 +467,11 @@ function animate(time){
           // A raised press is safe; the descending head is the danger.
           hit=Math.abs(localX)<1.2 && o.head.position.y<1.38;
         } else if(o.type==='slider'){
-          // The moving wall leaves a gap that can be crossed when it slides aside.
           hit=Math.abs(localX-o.wall.position.x)<.98;
+        } else if(o.type==='hurdle'){
+          hit=Math.abs(localX)<1.12 && jumpTime<.16;
+        } else if(o.type==='duck'){
+          hit=Math.abs(localX)<1.18 && duckTime<.16;
         }
         if(hit) crash();
       }

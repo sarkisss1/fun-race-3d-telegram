@@ -188,11 +188,9 @@ const rivalBrains=rivals.map((rig,i)=>({
   finished:false
 }));
 function obstacleIsDangerous(o){
-  if(o.type==='swing' || o.type==='spinner') return Math.abs(o.pivot.rotation.z)>.28;
-  if(o.type==='crusher') return o.head.position.y<1.55;
-  if(o.type==='slider') return Math.abs(o.wall.position.x)<.62;
-  if(o.type==='hurdle' || o.type==='duck') return true;
-  return false;
+  // Moving hazards can change phase before a runner reaches them.
+  // Treat every obstacle as a route hazard so rivals plan ahead, not react late.
+  return true;
 }
 function rivalLaneIsClear(candidate, rivalZ){
   return !obstacles.some(o=>
@@ -743,8 +741,9 @@ function animate(time){
           // The low rotating bar is cleared by jumping over it.
           hit=Math.abs(o.pivot.rotation.z)>.3 && !jumping;
         } else if(o.type==='crusher'){
-          // A low crusher can be cleared only while the runner is high enough.
-          hit=o.head.position.y<1.38 && player.position.y<.82;
+          // The descending crusher blocks the upper body; crouch beneath it.
+          // Jumping raises the runner into the obstacle instead of clearing it.
+          hit=o.head.position.y<1.38 && !ducking;
         } else if(o.type==='slider'){
           // The sliding wall blocks the lane vertically; jump does not clear it.
           // Its horizontal collision width follows the actual 1.55-unit wall.

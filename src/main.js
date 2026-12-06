@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { disposeObjectTree } from './resource-utils.js';
 import './style.css';
 
 const tg = window.Telegram?.WebApp;
@@ -392,7 +393,11 @@ function buildTrackDecorations(levelNumber){
 function buildLevel(levelNumber){
   applyLevelTheme(levelNumber);
   buildTrackDecorations(levelNumber);
-  obstacles.forEach(o=>scene.remove(o.group));
+  const sharedObstacleMaterials=new Set(Object.values(mats));
+  obstacles.forEach(o=>{
+    disposeObjectTree(o.group,sharedObstacleMaterials);
+    scene.remove(o.group);
+  });
   obstacles.length=0;
   const tier=levelNumber<5?'EASY':levelNumber<10?'MEDIUM':'HARD';
   const count=Math.min(28,16+Math.floor(Math.max(0,levelNumber-1)*.42));

@@ -524,7 +524,7 @@ document.querySelector('#close-levels').addEventListener('click',()=>{
   levelSelect.classList.add('hidden');
   menu.classList.remove('hidden');
 });
-document.querySelector('#play').addEventListener('click',()=>{selectedLevel=currentLevel;start();});
+document.querySelector('#play').addEventListener('click',start);
 document.querySelector('#again').addEventListener('click',start);
 
 function changeLane(delta){

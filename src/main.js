@@ -112,9 +112,67 @@ player.position.set(0,0,3.2);
 scene.add(player);
 
 const rivals=[makeRunner('#ff3d58'),makeRunner('#ffd02f')];
-rivals[0].root.position.set(-1.35,0,1.2);
-rivals[1].root.position.set(1.35,0,1.2);
+rivals[0].root.position.set(laneX[0],0,1.2);
+rivals[1].root.position.set(laneX[2],0,1.2);
 rivals.forEach(r=>scene.add(r.root));
+const rivalBrains=rivals.map((rig,i)=>({
+  progress:0,
+  lane:i===0?0:2,
+  speed:i===0?7.8:7.15,
+  think:0,
+  stun:0,
+  finished:false
+}));
+function obstacleIsDangerous(o){
+  if(o.type==='swing') return Math.abs(o.pivot.rotation.z)>.28;
+  if(o.type==='crusher') return o.head.position.y<1.55;
+  if(o.type==='slider') return Math.abs(o.wall.position.x)<.62;
+  return false;
+}
+function rivalLaneIsClear(candidate, rivalZ){
+  return !obstacles.some(o=>
+    o.lane===candidate &&
+    Math.abs(o.group.position.z-rivalZ)<3.1 &&
+    obstacleIsDangerous(o)
+  );
+}
+function updateRivals(dt,time){
+  rivalBrains.forEach((brain,i)=>{
+    const rig=rivals[i];
+    if(brain.finished) return;
+    if(brain.stun>0){
+      brain.stun=Math.max(0,brain.stun-dt);
+    } else {
+      brain.progress=Math.min(78,brain.progress+dt*brain.speed);
+      const rivalZ=1.2-brain.progress;
+      brain.think-=dt;
+      if(brain.think<=0){
+        const upcoming=obstacles
+          .filter(o=>o.group.position.z<rivalZ+.2 && o.group.position.z>rivalZ-4.1)
+          .sort((a,b)=>Math.abs(a.group.position.z-rivalZ)-Math.abs(b.group.position.z-rivalZ))[0];
+        if(upcoming && upcoming.lane===brain.lane && obstacleIsDangerous(upcoming)){
+          const options=[0,1,2]
+            .filter(candidate=>candidate!==brain.lane && rivalLaneIsClear(candidate,upcoming.group.position.z))
+            .sort((a,b)=>Math.abs(a-brain.lane)-Math.abs(b-brain.lane));
+          if(options.length) brain.lane=options[0];
+          else brain.stun=.38;
+        }
+        brain.think=.18+((i+1)*.07);
+      }
+    }
+    const targetX=laneX[brain.lane];
+    rig.root.position.x=THREE.MathUtils.damp(rig.root.position.x,targetX,7,dt);
+    rig.root.position.z=1.2-brain.progress;
+    rig.root.position.y=brain.stun>0?0:Math.abs(Math.sin(time*.018+i))*0.055;
+    rig.arms.forEach((limb,j)=>{
+      limb.rotation.x=brain.stun>0?-.3:Math.sin(time*.018+j*Math.PI+i)*.78;
+    });
+    rig.legs.forEach((limb,j)=>{
+      limb.rotation.x=brain.stun>0?0:Math.sin(time*.018+j*Math.PI+Math.PI+i)*.88;
+    });
+    if(brain.progress>=78) brain.finished=true;
+  });
+}
 
 const obstacles=[];
 const laneX=[-2.65,0,2.65];
@@ -245,8 +303,15 @@ function start(){
     if(o.wall) o.wall.position.x=0;
     if(o.head) o.head.position.y=2.25;
   });
-  rivals[0].root.position.set(-1.35,0,1.2);
-  rivals[1].root.position.set(1.35,0,1.2);
+  rivalBrains.forEach((brain,i)=>{
+    brain.progress=0;
+    brain.lane=i===0?0:2;
+    brain.think=.25+i*.12;
+    brain.stun=0;
+    brain.finished=false;
+    rivals[i].root.position.set(laneX[brain.lane],0,1.2);
+    rivals[i].root.rotation.set(0,0,0);
+  });
   running=true; menu.classList.add('hidden'); result.classList.add('hidden');
   status.textContent='ДЕРЖИ, ЧТОБЫ БЕЖАТЬ';
   document.querySelector('#again').textContent='ПОВТОРИТЬ';
@@ -345,17 +410,12 @@ function animate(time){
     playerRig.legs.forEach((limb,i)=>{ limb.rotation.x=isHolding?Math.sin(time*.018+i*Math.PI+Math.PI)*.95:0; });
     player.position.y=isHolding?Math.abs(Math.sin(time*.018))*.08:0;
 
-    rivals.forEach((r,i)=>{
-      const rivalProgress=progress*(i===0?1.03:.94)+Math.sin(time*.0015+i)*.3;
-      r.root.position.z=1.2-rivalProgress;
-      r.root.position.x=(i===0?-1.35:1.35)+Math.sin(time*.002+i)*.18;
-      r.arms.forEach((limb,j)=>limb.rotation.x=Math.sin(time*.018+j*Math.PI+i)*.78);
-      r.legs.forEach((limb,j)=>limb.rotation.x=Math.sin(time*.018+j*Math.PI+Math.PI+i)*.88);
-    });
+    updateRivals(dt,time);
 
     obstacles.forEach(o=>{
       const distance=Math.abs(player.position.z-o.group.position.z);
-      if(distance<7 && distance>.1){
+      const nearRival=rivals.some(r=>Math.abs(r.root.position.z-o.group.position.z)<7);
+      if((distance<7 || nearRival) && distance>.1){
         if(o.type==='swing') o.pivot.rotation.z=Math.sin(time*.003*levelSpeed+o.phase)*.85;
         if(o.type==='crusher') {
           const drop=Math.max(0,Math.sin(time*.0022*levelSpeed+o.phase));

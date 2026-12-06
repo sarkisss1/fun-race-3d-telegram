@@ -76,3 +76,13 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
 }
+
+.top-actions{display:flex;align-items:center;gap:9px}
+.icon-button{width:42px;height:42px;flex:none;border:1px solid #d8f6ff88;border-radius:13px;background:linear-gradient(145deg,#147bc4,#064787);color:#fff;font:1000 18px Nunito,system-ui,sans-serif;box-shadow:0 3px 0 #033367,0 6px 12px #002a5744;cursor:pointer;touch-action:manipulation}
+.icon-button:active{transform:translateY(2px);box-shadow:0 1px 0 #033367}
+.pause-button{pointer-events:auto;min-width:40px}
+.pause-screen{position:absolute;z-index:6;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;background:#002d62d9;backdrop-filter:blur(10px);text-align:center}
+.pause-screen h2{margin:0 0 8px;font-size:clamp(38px,10vw,52px);font-weight:1000;color:#ffe34a;text-shadow:0 4px #9a5700}
+.pause-screen .eyebrow{padding:7px 14px;border:1px solid #ffffff55;border-radius:99px;background:#ffffff12}
+.pause-screen .secondary-button{margin-top:0}
+@media(max-width:380px){.top-actions{gap:6px}.icon-button{width:38px;height:38px}.coins{padding:6px 9px}}

@@ -142,7 +142,7 @@ for(let i=0;i<18;i++){
   scene.add(cloud);
 }
 
-let running=false, progress=0, lane=1, isHolding=false, last=0, finished=false;
+let running=false, progress=0, lane=1, isHolding=false, last=0, finished=false, falling=false, fallTime=0;
 let swipeStartX=null;
 const menu=document.querySelector('#menu');
 const result=document.querySelector('#result');
@@ -157,7 +157,7 @@ function resize(){
 new ResizeObserver(resize).observe(mount); resize();
 
 function start(){
-  progress=0; lane=1; isHolding=false; finished=false;
+  progress=0; lane=1; isHolding=false; finished=false; falling=false; fallTime=0;
   player.position.set(0,0,3.2); player.rotation.set(0,0,0);
   camera.position.set(0,5.2,10.5);
   obstacles.forEach(o=>{
@@ -208,9 +208,16 @@ window.addEventListener('keyup', e => {
   if (e.code === 'Space') isHolding = false;
 });
 
+function crash(){
+  if(falling || !running) return;
+  falling=true; fallTime=0; isHolding=false;
+  status.textContent='УПАЛ!';
+  tg?.HapticFeedback?.notificationOccurred?.('error');
+}
+
 function end(title,desc,won=false){
   if(!running)return;
-  running=false; finished=true; isHolding=false;
+  running=false; finished=true; isHolding=false; falling=false;
   document.querySelector('#result-title').textContent=title;
   document.querySelector('#result-text').textContent=desc;
   result.classList.remove('hidden');
@@ -222,6 +229,20 @@ function animate(time){
   requestAnimationFrame(animate);
   const dt=Math.min((time-last)/1000||0,.04); last=time;
   if(running){
+    if(falling){
+      fallTime+=dt;
+      player.rotation.z=THREE.MathUtils.damp(player.rotation.z,1.25,9,dt);
+      player.rotation.x=THREE.MathUtils.damp(player.rotation.x,-.55,7,dt);
+      player.position.y=THREE.MathUtils.damp(player.position.y,-.18,7,dt);
+      playerRig.limbs.forEach((limb,i)=>{
+        const target=(i%2===0?1:-1)*1.45;
+        limb.rotation.x=THREE.MathUtils.damp(limb.rotation.x,target,8,dt);
+      });
+      camera.lookAt(player.position.x,.55,player.position.z-5);
+      if(fallTime>.9) end('ТЫ УПАЛ!','Попробуй ещё раз — выбери момент для пробежки.');
+      renderer.render(scene,camera);
+      return;
+    }
     if(isHolding) progress+=dt*8.4;
     status.textContent=isHolding?'БЕГИ!':'СТОП';
     player.position.z=3.2-progress;
@@ -246,7 +267,7 @@ function animate(time){
       }
       if(isHolding && distance<.72 && Math.abs(player.position.x-o.group.position.x)<o.halfX+.22){
         if(o.type!=='swing' || Math.abs(o.pivot.rotation.z)>.28){
-          end('СТОЛКНОВЕНИЕ!','Попробуй выбрать другую полосу и вовремя отпустить экран.');
+          crash();
         }
       }
     });

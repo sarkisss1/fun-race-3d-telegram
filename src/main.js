@@ -210,8 +210,10 @@ function updateRivals(dt,time){
       const rivalZ=1.2-brain.progress;
       brain.think-=dt;
       if(brain.think<=0){
+        // Select the nearest hazard in this rival's current lane.
+        // Obstacles in other lanes must not hide a real threat directly ahead.
         const upcoming=obstacles
-          .filter(o=>o.group.position.z<rivalZ+.2 && o.group.position.z>rivalZ-4.1)
+          .filter(o=>o.lane===brain.lane && o.group.position.z<rivalZ+.2 && o.group.position.z>rivalZ-4.1)
           .sort((a,b)=>Math.abs(a.group.position.z-rivalZ)-Math.abs(b.group.position.z-rivalZ))[0];
         if(upcoming && upcoming.lane===brain.lane && obstacleIsDangerous(upcoming)){
           const gap=rivalZ-upcoming.group.position.z;

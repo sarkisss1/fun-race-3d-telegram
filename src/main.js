@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { disposeObjectTree } from './resource-utils.js';
 import { getRaceResult, formatRaceTime } from './race-results.js';
 import { getFrameDeltaSeconds } from './frame-time.js';
+import { advanceRivalProgress } from './rival-progress.js';
 import './style.css';
 
 const tg = window.Telegram?.WebApp;
@@ -233,7 +234,7 @@ function updateRivals(dt,time){
     if(brain.stun>0){
       brain.stun=Math.max(0,brain.stun-dt);
     } else {
-      brain.progress=Math.min(RIVAL_FINISH_PROGRESS,brain.progress+dt*brain.speed);
+      brain.progress=advanceRivalProgress(brain.progress,dt,brain.speed,RIVAL_FINISH_PROGRESS).progress;
       const rivalZ=1.2-brain.progress;
       brain.think-=dt;
       if(brain.think<=0){

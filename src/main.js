@@ -266,6 +266,10 @@ function addObstacle(type,z,lane,phase=0) {
     for(const x of [-1.02,1.02]) box(group,[.18,1.5,.2],mats.dark,[x,.75,0]);
     obstacles.push({group,type,lane,phase,halfX:1.18,halfZ:.55});
   }
+  const warningColor=type==='hurdle'?'#ffb347':type==='duck'?'#b58cff':type==='slider'?'#62f0b2':'#ffe36e';
+  const warning=new THREE.Mesh(new THREE.TorusGeometry(.48,.035,6,24),new THREE.MeshStandardMaterial({color:warningColor,emissive:warningColor,emissiveIntensity:.35,transparent:true,opacity:.72}));
+  warning.rotation.x=Math.PI/2; warning.position.set(0,.055,.48); group.add(warning);
+  obstacles[obstacles.length-1].warning=warning;
   scene.add(group);
 }
 let levelSpeed=1;
@@ -318,9 +322,14 @@ function buildLevel(levelNumber){
 
 
 const finish = new THREE.Group();
+const finishLights=[];
 box(finish,[7,.22,.35],mats.white,[0,3.2,0]).position.y=3.2;
 for (const x of [-3.35,3.35]) box(finish,[.24,6,.24],mats.gold,[x,2.9,0]);
 for(let i=0;i<8;i++) box(finish,[.85,.85,.08],i%2?mats.dark:mats.white,[-2.975+(i%4)*1.7,3.65,0]);
+for(let i=0;i<5;i++){
+  const glow=new THREE.Mesh(new THREE.SphereGeometry(.12,12,10),new THREE.MeshStandardMaterial({color:'#fff4a8',emissive:'#ffcf45',emissiveIntensity:1.2}));
+  glow.position.set(-2.5+i*1.25,4.35,.18); finish.add(glow); finishLights.push(glow);
+}
 finish.position.z=-75;
 scene.add(finish);
 
@@ -488,20 +497,23 @@ window.addEventListener('keyup', e => {
 function crash(){
   if(falling || !running) return;
   falling=true; fallTime=0; isHolding=false;
+  spawnBurst(new THREE.Vector3(player.position.x,.85,player.position.z),18,['#fff2a6','#ff536b','#55dfff','#ffffff'],2.8);
   status.textContent='УПАЛ!';
   tg?.HapticFeedback?.notificationOccurred?.('error');
 }
 
 const celebrationParticles=[];
-function burstCelebration(){
-  const colors=['#ffe45e','#ffffff','#ff4f79','#39e6c2','#8c62ff'];
-  for(let i=0;i<42;i++){
-    const mesh=new THREE.Mesh(new THREE.SphereGeometry(.055+Math.random()*.045,7,6),material(colors[i%colors.length],.45));
-    mesh.position.set(player.position.x,1.35,player.position.z-.2);
-    mesh.userData.velocity=new THREE.Vector3((Math.random()-.5)*5,2+Math.random()*4,(Math.random()-.5)*3);
-    mesh.userData.life=1.6+Math.random()*.7;
+function spawnBurst(origin,count,colors,force=4){
+  for(let i=0;i<count;i++){
+    const mesh=new THREE.Mesh(new THREE.SphereGeometry(.045+Math.random()*.05,7,6),material(colors[i%colors.length],.45));
+    mesh.position.copy(origin);
+    mesh.userData.velocity=new THREE.Vector3((Math.random()-.5)*force,1+Math.random()*force,(Math.random()-.5)*force);
+    mesh.userData.life=.75+Math.random()*1.1;
     scene.add(mesh); celebrationParticles.push(mesh);
   }
+}
+function burstCelebration(){
+  spawnBurst(new THREE.Vector3(player.position.x,1.35,player.position.z-.2),42,['#ffe45e','#ffffff','#ff4f79','#39e6c2','#8c62ff'],5);
 }
 function updateCelebration(dt){
   for(let i=celebrationParticles.length-1;i>=0;i--){
@@ -544,6 +556,7 @@ function animate(time){
   requestAnimationFrame(animate);
   const dt=Math.min((time-last)/1000||0,.04); last=time;
   updateCelebration(dt);
+  finishLights.forEach((light,i)=>{const pulse=1+Math.sin(time*.006+i*.8)*.22;light.scale.setScalar(pulse);});
   if(running){
     if(falling){
       fallTime+=dt;
@@ -588,6 +601,7 @@ function animate(time){
       const distance=Math.abs(player.position.z-o.group.position.z);
       const rivalDistance=Math.min(...rivals.map(r=>Math.abs(r.root.position.z-o.group.position.z)));
       if((distance<7 || rivalDistance<7) && Math.min(distance,rivalDistance)>.1){
+        if(o.warning){const pulse=1+Math.sin(time*.012+o.phase)*.18;o.warning.scale.set(pulse,pulse,pulse);o.warning.material.opacity=.48+Math.abs(Math.sin(time*.008+o.phase))*.42;}
         if(o.type==='swing') o.pivot.rotation.z=Math.sin(time*.003*levelSpeed+o.phase)*.85;
         if(o.type==='crusher') {
           const drop=Math.max(0,Math.sin(time*.0022*levelSpeed+o.phase));

@@ -746,8 +746,9 @@ function animate(time){
           // A low crusher can be cleared only while the runner is high enough.
           hit=o.head.position.y<1.38 && player.position.y<.82;
         } else if(o.type==='slider'){
-          // The moving wall occupies the runner's lane and can be crossed by a high jump.
-          hit=Math.abs(localX-o.wall.position.x)<.98 && player.position.y<.88;
+          // The sliding wall blocks the lane vertically; jump does not clear it.
+          // Its horizontal collision width follows the actual 1.55-unit wall.
+          hit=Math.abs(localX-o.wall.position.x)<1.12;
         } else if(o.type==='hurdle'){
           hit=!jumping;
         } else if(o.type==='duck'){

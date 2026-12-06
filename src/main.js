@@ -149,6 +149,21 @@ const result=document.querySelector('#result');
 const status=document.querySelector('#status');
 const level=document.querySelector('#level');
 const coins=document.querySelector('#coins');
+const bestLabel=document.querySelector('#best');
+const winsLabel=document.querySelector('#wins');
+function readSave(){
+  try { return JSON.parse(localStorage.getItem('funRaceSave')||'{}'); }
+  catch { return {}; }
+}
+function writeSave(data){
+  try { localStorage.setItem('funRaceSave',JSON.stringify(data)); } catch {}
+}
+const save=readSave();
+let best=Number(save.best)||0;
+let wins=Number(save.wins)||0;
+coins.textContent=String(Number(save.coins)||1250);
+bestLabel.textContent=String(best);
+winsLabel.textContent=String(wins);
 
 function resize(){
   const w=mount.clientWidth, h=mount.clientHeight;
@@ -221,7 +236,15 @@ function end(title,desc,won=false){
   document.querySelector('#result-title').textContent=title;
   document.querySelector('#result-text').textContent=desc;
   result.classList.remove('hidden');
-  if(won){coins.textContent=String(Number(coins.textContent||0)+100);tg?.HapticFeedback?.notificationOccurred?.('success');}
+  if(won){
+    coins.textContent=String(Number(coins.textContent||0)+100);
+    wins+=1;
+    if(progress>best) best=Math.floor(progress);
+    bestLabel.textContent=String(best);
+    winsLabel.textContent=String(wins);
+    writeSave({best,wins,coins:Number(coins.textContent)});
+    tg?.HapticFeedback?.notificationOccurred?.('success');
+  }
   else tg?.HapticFeedback?.notificationOccurred?.('error');
 }
 

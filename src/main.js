@@ -185,6 +185,7 @@ const rivalBrains=rivals.map((rig,i)=>({
   speed:i===0?7.8:7.15,
   think:0,
   stun:0,
+  hitCooldown:0,
   jump:0,
   duck:0,
   finished:false
@@ -205,6 +206,7 @@ function updateRivals(dt,time){
   rivalBrains.forEach((brain,i)=>{
     const rig=rivals[i];
     if(brain.finished) return;
+    brain.hitCooldown=Math.max(0,brain.hitCooldown-dt);
     if(brain.stun>0){
       brain.stun=Math.max(0,brain.stun-dt);
     } else {
@@ -241,6 +243,7 @@ function updateRivals(dt,time){
     const rivalJump=brain.jump>0?Math.sin((.72-brain.jump)/.72*Math.PI)*.82:0;
     rig.root.position.y=brain.stun>0?0:rivalJump+(brain.duck>0?-.2:Math.abs(Math.sin(time*.018+i))*0.055);
     rig.root.scale.y=brain.duck>0?.68:1;
+    rig.root.rotation.z=brain.stun>0?(i===0?-.48:.48):THREE.MathUtils.damp(rig.root.rotation.z,0,8,dt);
     rig.arms.forEach((limb,j)=>{
       limb.rotation.x=brain.stun>0?-.3:brain.jump>0?-.95:brain.duck>0?1.05:Math.sin(time*.018+j*Math.PI+i)*.78;
     });
@@ -480,6 +483,7 @@ function start(){
     brain.lane=i===0?0:2;
     brain.think=.25+i*.12;
     brain.stun=0;
+    brain.hitCooldown=0;
     brain.jump=0;
     brain.duck=0;
     brain.finished=false;
@@ -761,6 +765,33 @@ function animate(time){
         }
         if(hit) crash();
       }
+
+      // Rivals use the same obstacle bounds and dodge rules as the player.
+      rivalBrains.forEach((brain,i)=>{
+        if(brain.finished || brain.stun>0 || brain.hitCooldown>0) return;
+        const rival=rivals[i].root;
+        const rivalLocalX=rival.position.x-o.group.position.x;
+        const rivalOverlapsX=Math.abs(rivalLocalX)<(o.halfX||1)+.38;
+        const rivalOverlapsZ=Math.abs(rival.position.z-o.group.position.z)<(o.halfZ||.55)+.34;
+        if(!rivalOverlapsX || !rivalOverlapsZ) return;
+        const rivalJumping=rival.position.y>.58;
+        const rivalDucking=brain.duck>.16 && rival.scale.y<.8;
+        let rivalHit=false;
+        if(o.type==='swing') rivalHit=Math.abs(o.pivot.rotation.z)>.3 && !rivalJumping && !rivalDucking;
+        else if(o.type==='spinner') rivalHit=Math.abs(o.pivot.rotation.z)>.3 && !rivalJumping;
+        else if(o.type==='crusher') rivalHit=o.head.position.y<1.38 && !rivalDucking;
+        else if(o.type==='slider') rivalHit=Math.abs(rivalLocalX-o.wall.position.x)<1.12;
+        else if(o.type==='hurdle') rivalHit=!rivalJumping;
+        else if(o.type==='duck') rivalHit=!rivalDucking;
+        if(rivalHit){
+          brain.stun=.82;
+          brain.hitCooldown=1.15;
+          brain.progress=Math.max(0,brain.progress-.45);
+          brain.jump=0;
+          brain.duck=0;
+          spawnBurst(new THREE.Vector3(rival.position.x,.8,rival.position.z),10,['#ffffff','#ffcf45','#ff536b'],1.8);
+        }
+      });
     });
     camera.position.z=10.5-progress*.43;
     camera.position.x=THREE.MathUtils.damp(camera.position.x,player.position.x*.18,2.5,dt);

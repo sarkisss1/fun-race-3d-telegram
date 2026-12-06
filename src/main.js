@@ -109,7 +109,7 @@ function makeRunner(color) {
   const smile=new THREE.Mesh(new THREE.TorusGeometry(.065,.012,6,14,Math.PI),dark);
   smile.position.set(0,1.61,.282); smile.rotation.z=Math.PI; root.add(smile);
 
-  const arms=[], legs=[];
+  const arms=[], forearms=[], legs=[], shins=[];
   for (const side of [-1,1]) {
     const armPivot=new THREE.Group();
     armPivot.position.set(side*.39,1.29,0);
@@ -118,11 +118,15 @@ function makeRunner(color) {
     upperArm.position.y=-.19; upperArm.castShadow=true; armPivot.add(upperArm);
     const elbow=new THREE.Mesh(new THREE.SphereGeometry(.095,12,10),suitLight);
     elbow.position.y=-.39; armPivot.add(elbow);
+    const forearmPivot=new THREE.Group();
+    forearmPivot.position.y=-.39;
+    armPivot.add(forearmPivot);
     const forearm=new THREE.Mesh(new THREE.CapsuleGeometry(.085,.22,5,10),suitLight);
-    forearm.position.y=-.52; forearm.castShadow=true; armPivot.add(forearm);
+    forearm.position.y=-.13; forearm.castShadow=true; forearmPivot.add(forearm);
     const hand=new THREE.Mesh(new THREE.SphereGeometry(.095,12,10),skin);
-    hand.position.y=-.69; armPivot.add(hand);
+    hand.position.y=-.30; forearmPivot.add(hand);
     arms.push(armPivot);
+    forearms.push(forearmPivot);
 
     const legPivot=new THREE.Group();
     legPivot.position.set(side*.19,.65,0);
@@ -131,17 +135,21 @@ function makeRunner(color) {
     thigh.position.y=-.17; thigh.castShadow=true; legPivot.add(thigh);
     const knee=new THREE.Mesh(new THREE.SphereGeometry(.115,12,10),dark);
     knee.position.y=-.34; legPivot.add(knee);
+    const shinPivot=new THREE.Group();
+    shinPivot.position.y=-.34;
+    legPivot.add(shinPivot);
     const shin=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.24,5,10),dark);
-    shin.position.y=-.49; shin.castShadow=true; legPivot.add(shin);
+    shin.position.y=-.15; shin.castShadow=true; shinPivot.add(shin);
     const shoeBase=new THREE.Mesh(new THREE.BoxGeometry(.27,.12,.43),sole);
-    shoeBase.position.set(0,-.66,.105); shoeBase.castShadow=true; legPivot.add(shoeBase);
+    shoeBase.position.set(0,-.32,.105); shoeBase.castShadow=true; shinPivot.add(shoeBase);
     const sneaker=new THREE.Mesh(new THREE.BoxGeometry(.26,.13,.4),shoe);
-    sneaker.position.set(0,-.61,.12); sneaker.castShadow=true; legPivot.add(sneaker);
+    sneaker.position.set(0,-.27,.12); sneaker.castShadow=true; shinPivot.add(sneaker);
     const shoeStripe=new THREE.Mesh(new THREE.BoxGeometry(.19,.025,.025),suit);
-    shoeStripe.position.set(0,-.57,.325); legPivot.add(shoeStripe);
+    shoeStripe.position.set(0,-.23,.325); shinPivot.add(shoeStripe);
     legs.push(legPivot);
+    shins.push(shinPivot);
   }
-  return {root,arms,legs,limbs:[...arms,...legs],head,torso};
+  return {root,arms,forearms,legs,shins,limbs:[...arms,...legs],head,torso};
 }
 const playerRig=makeRunner('#0878ff');
 const player=playerRig.root;
@@ -345,7 +353,7 @@ function start(){
   jumpTime=0; duckTime=0; player.scale.set(1,1,1);
   player.position.set(0,0,3.2); player.rotation.set(0,0,0);
   playerRig.arms.forEach(p=>p.rotation.set(0,0,0));
-  playerRig.legs.forEach(p=>p.rotation.set(0,0,0));
+  playerRig.legs.forEach(p=>p.rotation.set(0,0,0));\n  playerRig.shins.forEach(p=>p.rotation.set(0,0,0));\n  playerRig.forearms.forEach(p=>p.rotation.set(0,0,0));
   playerRig.head.rotation.set(0,0,0);
   playerRig.torso.rotation.set(0,0,0);
   camera.position.set(0,5.2,10.5);
@@ -516,7 +524,7 @@ function animate(time){
     player.position.x=THREE.MathUtils.damp(player.position.x,laneX[lane],10,dt);
     player.rotation.z=THREE.MathUtils.damp(player.rotation.z,-(laneX[lane]-player.position.x)*.12,8,dt);
     playerRig.arms.forEach((limb,i)=>{ limb.rotation.x=isHolding?Math.sin(time*.018+i*Math.PI)*.85:0; });
-    playerRig.legs.forEach((limb,i)=>{ limb.rotation.x=isHolding?Math.sin(time*.018+i*Math.PI+Math.PI)*.95:0; });
+    playerRig.legs.forEach((limb,i)=>{ limb.rotation.x=isHolding?Math.sin(time*.018+i*Math.PI+Math.PI)*.95:0; });\n    playerRig.shins.forEach((limb,i)=>{ limb.rotation.x=isHolding?Math.max(0,Math.sin(time*.018+i*Math.PI))*.82:jumpTime>0?.25:0; });\n    playerRig.forearms.forEach((limb,i)=>{ limb.rotation.x=isHolding?Math.sin(time*.018+i*Math.PI)*.28:duckTime>0?-.35:jumpTime>0?-.55:0; });
     playerRig.head.rotation.x=jumpTime>0?-.16:duckTime>0?.2:(isHolding?Math.sin(time*.018)*.045:0);
     playerRig.torso.rotation.x=jumpTime>0?-.12:duckTime>0?.22:(isHolding?-.045:0);
     const jumpLift=jumpTime>0?Math.sin((.72-jumpTime)/.72*Math.PI)*1.05:0;

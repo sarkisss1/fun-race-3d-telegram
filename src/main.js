@@ -139,13 +139,33 @@ function addObstacle(type,z,lane,phase=0) {
   }
   scene.add(group);
 }
-const sequence=[
-  ['swing',0],['crusher',2],['slider',1],['swing',2],['crusher',0],
-  ['slider',2],['swing',1],['crusher',1],['slider',0],['swing',0],
-  ['crusher',2],['slider',1],['swing',2],['crusher',0],['slider',2],
-  ['swing',1],['crusher',1],['slider',0]
-];
-sequence.forEach(([type,lane],i)=>addObstacle(type,-5-i*3.7,lane,i*.9));
+let levelSpeed=1;
+function randomForLevel(seed){
+  let state=(seed*9301+49297)%233280;
+  return ()=>{ state=(state*9301+49297)%233280; return state/233280; };
+}
+function buildLevel(levelNumber){
+  obstacles.forEach(o=>scene.remove(o.group));
+  obstacles.length=0;
+  const tier=levelNumber<5?'EASY':levelNumber<10?'MEDIUM':'HARD';
+  const count=Math.min(24,16+Math.floor(Math.max(0,levelNumber-1)/2));
+  const random=randomForLevel(levelNumber);
+  const types=levelNumber<3?['swing','crusher']:['swing','crusher','slider'];
+  let previousLane=1, previousType='';
+  const spacing=64/(count-1);
+  for(let i=0;i<count;i++){
+    let nextLane=Math.floor(random()*3);
+    if(nextLane===previousLane) nextLane=(nextLane+1+Math.floor(random()*2))%3;
+    let type=types[Math.floor(random()*types.length)];
+    if(type===previousType && types.length>1) type=types[(types.indexOf(type)+1+Math.floor(random()*(types.length-1)))%types.length];
+    const phase=random()*Math.PI*2;
+    addObstacle(type,-5-i*spacing,nextLane,phase);
+    previousLane=nextLane; previousType=type;
+  }
+  levelSpeed=1+Math.min(levelNumber-1,24)*.035;
+  level.textContent='УРОВЕНЬ '+levelNumber+' · '+tier;
+}
+
 
 const finish = new THREE.Group();
 box(finish,[7,.22,.35],mats.white,[0,3.2,0]).position.y=3.2;
@@ -179,9 +199,11 @@ function writeSave(data){
 const save=readSave();
 let best=Number(save.best)||0;
 let wins=Number(save.wins)||0;
+let currentLevel=Math.max(1,Math.floor(Number(save.currentLevel)||1));
 coins.textContent=String(Number(save.coins)||1250);
 bestLabel.textContent=String(best);
 winsLabel.textContent=String(wins);
+level.textContent='УРОВЕНЬ '+currentLevel;
 
 function resize(){
   const w=mount.clientWidth, h=mount.clientHeight;
@@ -192,7 +214,10 @@ new ResizeObserver(resize).observe(mount); resize();
 function start(){
   progress=0; lane=1; isHolding=false; finished=false; falling=false; fallTime=0;
   player.position.set(0,0,3.2); player.rotation.set(0,0,0);
+  playerRig.arms.forEach(p=>p.rotation.set(0,0,0));
+  playerRig.legs.forEach(p=>p.rotation.set(0,0,0));
   camera.position.set(0,5.2,10.5);
+  buildLevel(currentLevel);
   obstacles.forEach(o=>{
     o.group.visible=true; o.group.position.y=0;
     if(o.pivot) o.pivot.rotation.set(0,0,0);
@@ -202,7 +227,9 @@ function start(){
   rivals[0].root.position.set(-1.35,0,1.2);
   rivals[1].root.position.set(1.35,0,1.2);
   running=true; menu.classList.add('hidden'); result.classList.add('hidden');
-  status.textContent='ДЕРЖИ, ЧТОБЫ БЕЖАТЬ'; level.textContent='УРОВЕНЬ 1';
+  status.textContent='ДЕРЖИ, ЧТОБЫ БЕЖАТЬ';
+  level.textContent='УРОВЕНЬ '+currentLevel;
+  document.querySelector('#again').textContent='ПОВТОРИТЬ';
   tg?.HapticFeedback?.impactOccurred?.('medium');
 }
 document.querySelector('#play').addEventListener('click',start);
@@ -258,10 +285,14 @@ function end(title,desc,won=false){
   if(won){
     coins.textContent=String(Number(coins.textContent||0)+100);
     wins+=1;
+    currentLevel+=1;
     if(progress>best) best=Math.floor(progress);
     bestLabel.textContent=String(best);
     winsLabel.textContent=String(wins);
-    writeSave({best,wins,coins:Number(coins.textContent)});
+    level.textContent='УРОВЕНЬ '+currentLevel;
+    writeSave({best,wins,coins:Number(coins.textContent),currentLevel});
+    document.querySelector('#again').textContent='СЛЕДУЮЩИЙ УРОВЕНЬ';
+    document.querySelector('#result-text').textContent='Уровень пройден! +100 монет. Вперёд к следующему!';
     tg?.HapticFeedback?.notificationOccurred?.('success');
   }
   else tg?.HapticFeedback?.notificationOccurred?.('error');
@@ -305,12 +336,12 @@ function animate(time){
     obstacles.forEach(o=>{
       const distance=Math.abs(player.position.z-o.group.position.z);
       if(distance<7 && distance>.1){
-        if(o.type==='swing') o.pivot.rotation.z=Math.sin(time*.003+o.phase)*.85;
+        if(o.type==='swing') o.pivot.rotation.z=Math.sin(time*.003*levelSpeed+o.phase)*.85;
         if(o.type==='crusher') {
-          const drop=Math.max(0,Math.sin(time*.0022+o.phase));
+          const drop=Math.max(0,Math.sin(time*.0022*levelSpeed+o.phase));
           o.head.position.y=2.25-drop*1.72;
         }
-        if(o.type==='slider') o.wall.position.x=Math.sin(time*.0021+o.phase)*1.12;
+        if(o.type==='slider') o.wall.position.x=Math.sin(time*.0021*levelSpeed+o.phase)*1.12;
       }
       if(isHolding && distance<.58){
         const localX=player.position.x-o.group.position.x;

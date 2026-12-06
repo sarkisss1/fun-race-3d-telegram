@@ -290,21 +290,27 @@ function animate(time){
     player.position.z=3.2-progress;
     player.position.x=THREE.MathUtils.damp(player.position.x,laneX[lane],10,dt);
     player.rotation.z=THREE.MathUtils.damp(player.rotation.z,-(laneX[lane]-player.position.x)*.12,8,dt);
-    playerRig.arms.forEach((limb,i)=>{ limb.rotation.x=isHolding?Math.sin(time*.018+i*Math.PI)*.85:0; });\n    playerRig.legs.forEach((limb,i)=>{ limb.rotation.x=isHolding?Math.sin(time*.018+i*Math.PI+Math.PI)*.95:0; });
+    playerRig.arms.forEach((limb,i)=>{ limb.rotation.x=isHolding?Math.sin(time*.018+i*Math.PI)*.85:0; });
+    playerRig.legs.forEach((limb,i)=>{ limb.rotation.x=isHolding?Math.sin(time*.018+i*Math.PI+Math.PI)*.95:0; });
     player.position.y=isHolding?Math.abs(Math.sin(time*.018))*.08:0;
 
     rivals.forEach((r,i)=>{
       const rivalProgress=progress*(i===0?1.03:.94)+Math.sin(time*.0015+i)*.3;
       r.root.position.z=1.2-rivalProgress;
       r.root.position.x=(i===0?-1.35:1.35)+Math.sin(time*.002+i)*.18;
-      r.arms.forEach((limb,j)=>limb.rotation.x=Math.sin(time*.018+j*Math.PI+i)*.78);\n      r.legs.forEach((limb,j)=>limb.rotation.x=Math.sin(time*.018+j*Math.PI+Math.PI+i)*.88);
+      r.arms.forEach((limb,j)=>limb.rotation.x=Math.sin(time*.018+j*Math.PI+i)*.78);
+      r.legs.forEach((limb,j)=>limb.rotation.x=Math.sin(time*.018+j*Math.PI+Math.PI+i)*.88);
     });
 
     obstacles.forEach(o=>{
       const distance=Math.abs(player.position.z-o.group.position.z);
       if(distance<7 && distance>.1){
         if(o.type==='swing') o.pivot.rotation.z=Math.sin(time*.003+o.phase)*.85;
-        if(o.type==='crusher') {\n          const drop=Math.max(0,Math.sin(time*.0022+o.phase));\n          o.head.position.y=2.25-drop*1.72;\n        }\n        if(o.type==='slider') o.wall.position.x=Math.sin(time*.0021+o.phase)*1.12;
+        if(o.type==='crusher') {
+          const drop=Math.max(0,Math.sin(time*.0022+o.phase));
+          o.head.position.y=2.25-drop*1.72;
+        }
+        if(o.type==='slider') o.wall.position.x=Math.sin(time*.0021+o.phase)*1.12;
       }
       if(isHolding && distance<.58){
         const localX=player.position.x-o.group.position.x;

@@ -651,21 +651,26 @@ function animate(time){
         o.warning.material.emissiveIntensity=near&&active?1.05:.35;
         o.warning.material.opacity=near?.55+Math.abs(Math.sin(time*.018+o.phase))*.4:.42;
       }
-      if(distance<.72){
-        const localX=player.position.x-o.group.position.x;
+      const localX=player.position.x-o.group.position.x;
+      const overlapsX=Math.abs(localX)<(o.halfX||1)+.38;
+      const overlapsZ=distance<(o.halfZ||.55)+.34;
+      if(overlapsX && overlapsZ){
+        const jumping=player.position.y>.58;
+        const ducking=duckTime>.16 && player.scale.y<.8;
         let hit=false;
         if(o.type==='swing'){
-          // The rotating bar is dangerous only while it sweeps through runner height.
-          hit=Math.abs(localX)<1.45 && Math.abs(o.pivot.rotation.z)>.3;
+          // The beam sweeps at torso height; a clear jump or duck avoids it.
+          hit=Math.abs(o.pivot.rotation.z)>.3 && !jumping && !ducking;
         } else if(o.type==='crusher'){
-          // A raised press is safe; the descending head is the danger.
-          hit=Math.abs(localX)<1.2 && o.head.position.y<1.38;
+          // A low crusher can be cleared only while the runner is high enough.
+          hit=o.head.position.y<1.38 && player.position.y<.82;
         } else if(o.type==='slider'){
-          hit=Math.abs(localX-o.wall.position.x)<.98;
+          // The moving wall occupies the runner's lane and can be crossed by a high jump.
+          hit=Math.abs(localX-o.wall.position.x)<.98 && player.position.y<.88;
         } else if(o.type==='hurdle'){
-          hit=Math.abs(localX)<1.12 && jumpTime<.16;
+          hit=!jumping;
         } else if(o.type==='duck'){
-          hit=Math.abs(localX)<1.18 && duckTime<.16;
+          hit=!ducking;
         }
         if(hit) crash();
       }

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { disposeObjectTree } from './resource-utils.js';
 import { getRaceResult, formatRaceTime } from './race-results.js';
+import { getFrameDeltaSeconds } from './frame-time.js';
 import './style.css';
 
 const tg = window.Telegram?.WebApp;
@@ -738,7 +739,7 @@ function renderWithShake(dt){
 
 function animate(time){
   requestAnimationFrame(animate);
-  const dt=Math.min((time-last)/1000||0,.04); last=time;
+  const dt=getFrameDeltaSeconds(time,last); last=time;
   updateCelebration(dt);
   finishLights.forEach((light,i)=>{const pulse=1+Math.sin(time*.006+i*.8)*.22;light.scale.setScalar(pulse);});
   trackDecorations.forEach(item=>{

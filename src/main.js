@@ -141,7 +141,7 @@ function makeRunner(color) {
     shoeStripe.position.set(0,-.57,.325); legPivot.add(shoeStripe);
     legs.push(legPivot);
   }
-  return {root,arms,legs};
+  return {root,arms,legs,limbs:[...arms,...legs],head,torso};
 }
 const playerRig=makeRunner('#0878ff');
 const player=playerRig.root;
@@ -209,6 +209,7 @@ function updateRivals(dt,time){
     rig.legs.forEach((limb,j)=>{
       limb.rotation.x=brain.stun>0?0:Math.sin(time*.018+j*Math.PI+Math.PI+i)*.88;
     });
+    rig.head.rotation.x=brain.stun>0?-.18:Math.sin(time*.018+i)*.035;
     if(brain.progress>=78) brain.finished=true;
   });
 }
@@ -345,6 +346,8 @@ function start(){
   player.position.set(0,0,3.2); player.rotation.set(0,0,0);
   playerRig.arms.forEach(p=>p.rotation.set(0,0,0));
   playerRig.legs.forEach(p=>p.rotation.set(0,0,0));
+  playerRig.head.rotation.set(0,0,0);
+  playerRig.torso.rotation.set(0,0,0);
   camera.position.set(0,5.2,10.5);
   buildLevel(selectedLevel);
   obstacles.forEach(o=>{
@@ -514,6 +517,8 @@ function animate(time){
     player.rotation.z=THREE.MathUtils.damp(player.rotation.z,-(laneX[lane]-player.position.x)*.12,8,dt);
     playerRig.arms.forEach((limb,i)=>{ limb.rotation.x=isHolding?Math.sin(time*.018+i*Math.PI)*.85:0; });
     playerRig.legs.forEach((limb,i)=>{ limb.rotation.x=isHolding?Math.sin(time*.018+i*Math.PI+Math.PI)*.95:0; });
+    playerRig.head.rotation.x=jumpTime>0?-.16:duckTime>0?.2:(isHolding?Math.sin(time*.018)*.045:0);
+    playerRig.torso.rotation.x=jumpTime>0?-.12:duckTime>0?.22:(isHolding?-.045:0);
     const jumpLift=jumpTime>0?Math.sin((.72-jumpTime)/.72*Math.PI)*1.05:0;
     player.scale.y=duckTime>0?.58:1;
     player.position.y=jumpLift+(duckTime>0?-.3:(isHolding?Math.abs(Math.sin(time*.018))*.08:0));

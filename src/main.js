@@ -217,8 +217,8 @@ function updateRivals(dt,time){
           .sort((a,b)=>Math.abs(a.group.position.z-rivalZ)-Math.abs(b.group.position.z-rivalZ))[0];
         if(upcoming && upcoming.lane===brain.lane && obstacleIsDangerous(upcoming)){
           const gap=rivalZ-upcoming.group.position.z;
-          if((upcoming.type==='hurdle' || upcoming.type==='duck') && gap<3.15){
-            if(upcoming.type==='hurdle' && brain.jump<=0 && brain.duck<=0) brain.jump=.72;
+          if((upcoming.type==='hurdle' || upcoming.type==='spinner' || upcoming.type==='duck') && gap<3.15){
+            if((upcoming.type==='hurdle' || upcoming.type==='spinner') && brain.jump<=0 && brain.duck<=0) brain.jump=.72;
             else if(upcoming.type==='duck' && brain.duck<=0 && brain.jump<=0) brain.duck=.82;
           } else {
             const options=[0,1,2]
@@ -338,7 +338,29 @@ function buildTrackDecorations(levelNumber){
       flag.position.set(-side*.38,2.32,0); flag.rotation.z=side*.08; flag.castShadow=true; group.add(flag);
       const base=new THREE.Mesh(new THREE.CylinderGeometry(.34,.42,.22,12),baseMat);
       base.position.y=.11; base.castShadow=true; group.add(base);
+      group.userData.flag=flag;
+      group.userData.phase=i*.7+side;
       scene.add(group); trackDecorations.push(group);
+    }
+  }
+  for(let i=0;i<4;i++){
+    const hoop=new THREE.Mesh(new THREE.TorusGeometry(4.05,.075,8,64),i%2?mats.white:flagMat);
+    hoop.position.set(0,2.15,-13-i*18);
+    hoop.userData.hoop=true;
+    hoop.userData.phase=i*1.4;
+    scene.add(hoop); trackDecorations.push(hoop);
+  }
+  for(let i=0;i<8;i++){
+    for(const side of [-1,1]){
+      const pylon=new THREE.Group();
+      pylon.position.set(side*4.65,0,-10-i*9.2);
+      const stem=new THREE.Mesh(new THREE.CylinderGeometry(.16,.27,1.35,8),baseMat);
+      stem.position.y=.68; stem.castShadow=true; pylon.add(stem);
+      const crystal=new THREE.Mesh(new THREE.OctahedronGeometry(.34),flagMat);
+      crystal.position.y=1.52; crystal.castShadow=true; pylon.add(crystal);
+      pylon.userData.crystal=crystal;
+      pylon.userData.phase=i*.8+side;
+      scene.add(pylon); trackDecorations.push(pylon);
     }
   }
 }
@@ -348,9 +370,9 @@ function buildLevel(levelNumber){
   obstacles.forEach(o=>scene.remove(o.group));
   obstacles.length=0;
   const tier=levelNumber<5?'EASY':levelNumber<10?'MEDIUM':'HARD';
-  const count=Math.min(30,16+Math.floor(Math.max(0,levelNumber-1)/2));
+  const count=Math.min(36,16+Math.floor(Math.max(0,levelNumber-1)*.55));
   const random=randomForLevel(levelNumber);
-  const types=levelNumber<3?['swing','crusher']:levelNumber<6?['swing','crusher','slider','hurdle']:levelNumber<10?['swing','crusher','slider','hurdle','duck']:['swing','crusher','slider','hurdle','duck','spinner'];
+  const types=levelNumber<3?['swing','crusher']:levelNumber<6?['swing','crusher','slider','hurdle']:levelNumber<8?['swing','crusher','slider','hurdle','duck']:['swing','crusher','slider','hurdle','duck','spinner'];
   let previousLane=1, previousType='';
   const spacing=64/(count-1);
   for(let i=0;i<count;i++){
@@ -628,6 +650,14 @@ function animate(time){
   const dt=Math.min((time-last)/1000||0,.04); last=time;
   updateCelebration(dt);
   finishLights.forEach((light,i)=>{const pulse=1+Math.sin(time*.006+i*.8)*.22;light.scale.setScalar(pulse);});
+  trackDecorations.forEach(item=>{
+    if(item.userData.flag) item.userData.flag.rotation.z=Math.sin(time*.003+item.userData.phase)*.12;
+    if(item.userData.hoop) item.rotation.z=Math.sin(time*.0018+item.userData.phase)*.035;
+    if(item.userData.crystal){
+      item.userData.crystal.rotation.y=time*.0015+item.userData.phase;
+      item.userData.crystal.rotation.x=Math.sin(time*.0012+item.userData.phase)*.18;
+    }
+  });
   if(running){
     if(falling){
       fallTime+=dt;

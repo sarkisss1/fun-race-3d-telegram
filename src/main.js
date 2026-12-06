@@ -7,6 +7,26 @@ tg?.expand();
 tg?.setHeaderColor?.('#0756a5');
 tg?.setBackgroundColor?.('#078fe9');
 
+let soundEnabled=true;
+let audioContext=null;
+function playTone(frequency=440,duration=.09,wave='sine',volume=.045){
+  if(!soundEnabled)return;
+  try{
+    const AudioCtx=window.AudioContext||window.webkitAudioContext;
+    if(!AudioCtx)return;
+    audioContext??=new AudioCtx();
+    if(audioContext.state==='suspended') audioContext.resume();
+    const oscillator=audioContext.createOscillator();
+    const gain=audioContext.createGain();
+    oscillator.type=wave;
+    oscillator.frequency.setValueAtTime(frequency,audioContext.currentTime);
+    gain.gain.setValueAtTime(volume,audioContext.currentTime);
+    gain.gain.exponentialRampToValueAtTime(.001,audioContext.currentTime+duration);
+    oscillator.connect(gain); gain.connect(audioContext.destination);
+    oscillator.start(); oscillator.stop(audioContext.currentTime+duration);
+  }catch{}
+}
+
 const mount = document.querySelector('#game');
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#25b9f4');
@@ -424,7 +444,7 @@ for(let i=0;i<18;i++){
   scene.add(cloud);
 }
 
-let running=false, progress=0, lane=1, isHolding=false, last=0, finished=false, falling=false, fallTime=0;
+let running=false, paused=false, progress=0, lane=1, isHolding=false, last=0, finished=false, falling=false, fallTime=0;
 let swipeStartX=null, swipeStartY=null;
 let jumpTime=0, duckTime=0, cameraShake=0;
 const menu=document.querySelector('#menu');
@@ -459,6 +479,10 @@ function resize(){
 new ResizeObserver(resize).observe(mount); resize();
 
 function start(){
+  paused=false;
+  document.querySelector('#pause-screen').classList.add('hidden');
+  document.querySelector('#pause').classList.remove('hidden');
+  document.querySelector('#pause').textContent='Ⅱ';
   selectedLevel=Math.max(1,Math.min(selectedLevel,currentLevel));
   progress=0; lane=1; isHolding=false; finished=false; falling=false; fallTime=0;
   distanceLabel.textContent='0%';
@@ -491,7 +515,8 @@ function start(){
     rivals[i].root.position.set(laneX[brain.lane],0,1.2);
     rivals[i].root.rotation.set(0,0,0);
   });
-  running=true; menu.classList.add('hidden'); result.classList.add('hidden'); document.querySelector('#level-select').classList.add('hidden');
+  running=true; paused=false; menu.classList.add('hidden'); result.classList.add('hidden'); document.querySelector('#level-select').classList.add('hidden');
+  playTone(620,.12,'triangle',.035);
   status.textContent='ДЕРЖИ, ЧТОБЫ БЕЖАТЬ';
   document.querySelector('#again').textContent='ПОВТОРИТЬ';
   tg?.HapticFeedback?.impactOccurred?.('medium');
@@ -535,29 +560,60 @@ document.querySelector('#close-levels').addEventListener('click',()=>{
 });
 document.querySelector('#play').addEventListener('click',start);
 document.querySelector('#again').addEventListener('click',start);
+document.querySelector('#sound-toggle').addEventListener('click',()=>{
+  soundEnabled=!soundEnabled;
+  const button=document.querySelector('#sound-toggle');
+  button.textContent=soundEnabled?'🔊':'🔇';
+  button.setAttribute('aria-label',soundEnabled?'Выключить звук':'Включить звук');
+  if(soundEnabled) playTone(520,.08,'sine',.035);
+});
+document.querySelector('#pause').addEventListener('click',()=>{
+  if(!running || falling)return;
+  paused=!paused;
+  isHolding=false;
+  pointerUp();
+  document.querySelector('#pause-screen').classList.toggle('hidden',!paused);
+  document.querySelector('#pause').textContent=paused?'▶':'Ⅱ';
+  status.textContent=paused?'ПАУЗА':'ГОТОВ?';
+});
+document.querySelector('#resume').addEventListener('click',()=>{
+  paused=false;
+  document.querySelector('#pause-screen').classList.add('hidden');
+  document.querySelector('#pause').textContent='Ⅱ';
+});
+document.querySelector('#exit-run').addEventListener('click',()=>{
+  running=false; paused=false; isHolding=false; pointerUp();
+  document.querySelector('#pause-screen').classList.add('hidden');
+  document.querySelector('#pause').classList.add('hidden');
+  menu.classList.remove('hidden');
+  status.textContent='ГОТОВ?';
+});
+
 
 function changeLane(delta){
-  if(!running)return;
+  if(!running || paused)return;
   lane=THREE.MathUtils.clamp(lane+delta,0,2);
   tg?.HapticFeedback?.selectionChanged?.();
 }
 function triggerJump(){
-  if(!running || falling || jumpTime>0 || duckTime>0)return;
+  if(!running || paused || falling || jumpTime>0 || duckTime>0)return;
   jumpTime=.72;
+  playTone(560,.11,'sine',.04);
   tg?.HapticFeedback?.impactOccurred?.('light');
 }
 function triggerDuck(){
-  if(!running || falling || jumpTime>0 || duckTime>0)return;
+  if(!running || paused || falling || jumpTime>0 || duckTime>0)return;
   duckTime=.72;
+  playTone(260,.1,'triangle',.035);
   tg?.HapticFeedback?.impactOccurred?.('light');
 }
 function pointerDown(e){
-  if(!running)return;
+  if(!running || paused)return;
   isHolding=true; swipeStartX=e.clientX; swipeStartY=e.clientY;
   renderer.domElement.setPointerCapture?.(e.pointerId);
 }
 function pointerMove(e){
-  if(!running || swipeStartX===null || swipeStartY===null)return;
+  if(!running || paused || swipeStartX===null || swipeStartY===null)return;
   const dx=e.clientX-swipeStartX, dy=e.clientY-swipeStartY;
   if(Math.abs(dx)>28 && Math.abs(dx)>Math.abs(dy)*1.15){
     changeLane(dx>0?1:-1);
@@ -587,6 +643,7 @@ window.addEventListener('keyup', e => {
 
 function crash(){
   if(falling || !running) return;
+  playTone(105,.32,'sawtooth',.055);
   falling=true; fallTime=0; isHolding=false; cameraShake=.48;
   spawnBurst(new THREE.Vector3(player.position.x,.85,player.position.z),18,['#fff2a6','#ff536b','#55dfff','#ffffff'],2.8);
   status.textContent='УПАЛ!';
@@ -617,7 +674,9 @@ function updateCelebration(dt){
 
 function end(title,desc,won=false){
   if(!running)return;
-  running=false; finished=true; isHolding=false; falling=false;
+  running=false; paused=false; finished=true; isHolding=false; falling=false;
+  document.querySelector('#pause').classList.add('hidden');
+  document.querySelector('#pause-screen').classList.add('hidden');
   document.querySelector('#result-title').textContent=title;
   document.querySelector('#result-text').textContent=desc;
   result.classList.remove('hidden');
@@ -635,6 +694,7 @@ function end(title,desc,won=false){
     document.querySelector('#again').textContent='СЛЕДУЮЩИЙ УРОВЕНЬ';
     document.querySelector('#result-text').textContent='Уровень пройден! +100 монет. Вперёд к следующему!';
     burstCelebration();
+    playTone(660,.13,'triangle',.05); setTimeout(()=>playTone(880,.18,'triangle',.045),130);
     playerRig.arms.forEach((arm,i)=>{arm.rotation.x=-1.9;arm.rotation.z=(i===0?-.35:.35);});
     playerRig.forearms.forEach((arm)=>{arm.rotation.x=-.35;});
     playerRig.legs.forEach((leg,i)=>{leg.rotation.x=i===0?-.45:.35;});
@@ -669,7 +729,7 @@ function animate(time){
       item.userData.crystal.rotation.x=Math.sin(time*.0012+item.userData.phase)*.18;
     }
   });
-  if(running){
+  if(running && !paused){
     if(falling){
       fallTime+=dt;
       player.rotation.z=THREE.MathUtils.damp(player.rotation.z,1.25,9,dt);
